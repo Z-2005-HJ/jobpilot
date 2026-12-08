@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobPilot · Flight Desk</title>
+<style>
+  :root{
+    --void:#080d13; --deck:#0d1620; --panel:#101c28; --panel2:#0b141d;
+    --line:#22303d; --line2:#31424f; --ink:#e9e4d4; --muted:#7f93a6;
+    --cyan:#63c7c1; --amber:#f0a35e; --signal:#e85d3d; --lime:#c9e265;
+    --mono:"Consolas","Cascadia Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--void);color:var(--ink);font-family:"Bahnschrift","Microsoft YaHei",sans-serif;font-size:14px}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:linear-gradient(rgba(99,199,193,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(99,199,193,.045) 1px,transparent 1px);
+    background-size:48px 48px}
+  a{color:inherit;text-decoration:none}
+  .deck{display:flex;min-height:100vh;position:relative;z-index:1}
+  /* rail */
+  .rail{width:236px;flex:0 0 236px;border-right:1px solid var(--line);background:rgba(8,13,19,.82);display:flex;flex-direction:column}
+  .brand{padding:24px 22px 18px;border-bottom:1px solid var(--line)}
+  .brand .logo{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;letter-spacing:.5px}
+  .brand .mark{width:30px;height:30px;border:1px solid var(--cyan);border-radius:50%;display:grid;place-items:center;color:var(--cyan);font-family:var(--mono);font-size:12px}
+  .brand .tag{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:8px}
+  .nav{padding:14px 12px;overflow:auto}
+  .nav .grp{font-family:var(--mono);font-size:9.5px;letter-spacing:2px;color:#5f7284;padding:16px 10px 7px}
+  .nav a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:3px;color:#b9c4c9;font-size:13px;border-left:2px solid transparent}
+  .nav a:hover{background:rgba(99,199,193,.07);color:var(--ink)}
+  .nav a.on{background:rgba(99,199,193,.11);border-left-color:var(--cyan);color:#eef5ef}
+  .nav .cnt{font-family:var(--mono);font-size:10px;padding:1px 6px;border:1px solid var(--line2);border-radius:2px;color:var(--muted)}
+  .nav a.on .cnt{color:var(--cyan);border-color:rgba(99,199,193,.5)}
+  .rail-foot{margin-top:auto;padding:14px 20px;border-top:1px solid var(--line);font-family:var(--mono);font-size:10px;color:#5f7284;line-height:1.7}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--lime);display:inline-block;margin-right:6px;box-shadow:0 0 8px var(--lime)}
+  /* main */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .strip{height:52px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 28px;background:rgba(13,22,32,.72);position:sticky;top:0;z-index:3;backdrop-filter:blur(6px)}
+  .clock{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:1px}
+  .clock b{color:var(--ink)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:4px 9px;border:1px solid var(--line2);border-radius:2px;color:var(--muted)}
+  .chip.ok{color:var(--lime);border-color:rgba(201,226,101,.4)}
+  .chip.warn{color:var(--amber);border-color:rgba(240,163,94,.4)}
+  .content{padding:26px 28px 64px;max-width:1280px;width:100%}
+  .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+  .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:2.5px;color:var(--cyan)}
+  h1{font-size:34px;letter-spacing:1px;margin:8px 0 6px;font-weight:700}
+  .hero p{margin:0;color:var(--muted);max-width:640px;line-height:1.7}
+  .actions{display:flex;gap:9px}
+  .btn{border:1px solid var(--line2);background:transparent;color:var(--ink);padding:9px 15px;border-radius:3px;font-size:13px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--cyan);color:var(--cyan)}
+  .btn.solid{background:var(--cyan);border-color:var(--cyan);color:#06110f;font-weight:700}
+  .btn.solid:hover{background:#7ad8d1}
+  /* phases */
+  .phases{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);background:var(--panel2);margin-bottom:20px}
+  .phase{padding:15px 16px;border-right:1px solid var(--line);position:relative;overflow:hidden}
+  .phase:last-child{border-right:none}
+  .phase .k{font-family:var(--mono);font-size:9.5px;letter-spacing:2px;color:var(--muted)}
+  .phase .v{font-family:var(--mono);font-size:30px;margin:6px 0 2px;color:var(--ink)}
+  .phase .d{font-size:11.5px;color:var(--muted)}
+  .phase::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:var(--w,20%);background:var(--c,var(--cyan))}
+  .phase.hot .v{color:var(--amber)}
+  /* board */
+  .board{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin-bottom:20px}
+  .panel{border:1px solid var(--line);background:rgba(16,28,40,.62)}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line)}
+  .panel-head h2{font-size:13px;margin:0;letter-spacing:1px;font-family:var(--mono);color:#cfdad4}
+  .panel-head .hint{font-family:var(--mono);font-size:10px;color:var(--muted)}
+  /* flight strips */
+  .flights{padding:10px 12px 14px}
+  .flight{display:grid;grid-template-columns:52px minmax(0,1fr) 92px 72px 22px;align-items:center;gap:12px;padding:11px 12px;margin-bottom:8px;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--c,var(--cyan));position:relative}
+  .flight:hover{border-color:var(--line2)}
+  .flight .code{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:1px}
+  .flight .t{font-size:13.5px;font-weight:600}
+  .flight .m{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .flight .stamp{font-family:var(--mono);font-size:9.5px;letter-spacing:1px;padding:3px 6px;border:1px solid currentColor;border-radius:2px;text-align:center;transform:rotate(-2deg);opacity:.9}
+  .stamp.hot{color:var(--amber)}
+  .stamp.cool{color:var(--cyan)}
+  .stamp.good{color:var(--lime)}
+  .stamp.bad{color:var(--signal)}
+  .flight .time{font-family:var(--mono);font-size:10px;color:var(--muted);text-align:right}
+  .flight .go{color:var(--cyan);font-size:16px;text-align:right}
+  /* side */
+  .side{display:flex;flex-direction:column;gap:18px}
+  .dial{padding:18px 16px 16px;text-align:center}
+  .dial svg{display:block;margin:0 auto}
+  .dial .num{font-family:var(--mono);font-size:26px;margin-top:-58px;color:var(--ink)}
+  .dial .cap{font-family:var(--mono);font-size:9.5px;letter-spacing:2px;color:var(--muted);margin-top:44px}
+  .log{padding:8px 14px 14px}
+  .log .row{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:12px;color:#aebdc6}
+  .log .row:last-child{border-bottom:none}
+  .log .t{font-family:var(--mono);font-size:10px;color:#5f7284;white-space:nowrap}
+  /* jobs */
+  .jobs table{width:100%;border-collapse:collapse}
+  .jobs th{font-family:var(--mono);font-size:9.5px;letter-spacing:1.5px;color:var(--muted);text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);font-weight:400}
+  .jobs td{padding:12px 14px;border-bottom:1px solid rgba(34,48,61,.6);font-size:13px}
+  .jobs tr:last-child td{border-bottom:none}
+  .jobs .co{font-weight:600}
+  .jobs .role{color:var(--muted);font-size:11.5px;margin-top:2px}
+  .score{font-family:var(--mono);color:var(--lime)}
+  .tag{display:inline-block;font-family:var(--mono);font-size:9.5px;letter-spacing:1px;padding:3px 7px;border:1px solid var(--line2);border-radius:2px;color:#aebdc6}
+  .tag.p{color:var(--amber);border-color:rgba(240,163,94,.45)}
+  .tag.v{color:var(--cyan);border-color:rgba(99,199,193,.45)}
+  @media(max-width:1080px){.board{grid-template-columns:1fr}.phases{grid-template-columns:repeat(2,1fr)}.phase:nth-child(2){border-right:none}}
+  @media(max-width:820px){.rail{display:none}.content{padding:18px 16px 48px}.flight{grid-template-columns:40px minmax(0,1fr) 70px}.flight .time,.flight .go{display:none}}
+</style>
+</head>
+<body>
+<div class="deck">
+  <aside class="rail">
+    <div class="brand">
+      <div class="logo"><span class="mark">JP</span>JobPilot</div>
+      <div class="tag">FLIGHT DESK / LOCAL ONLY</div>
+    </div>
+    <nav class="nav">
+      <div class="grp">OPERATIONS</div>
+      <a class="on" href="#">今日签派 <span class="cnt">7</span></a>
+      <a href="#">运营复盘</a>
+      <div class="grp">ONBOARDING</div>
+      <a href="#">个人档案</a>
+      <a href="#">事实台账 <span class="cnt">24</span></a>
+      <a href="#">简历工坊 <span class="cnt">3</span></a>
+      <div class="grp">PRECISION</div>
+      <a href="#">精投链路 <span class="cnt">3</span></a>
+      <a href="#">精投岗位库</a>
+      <div class="grp">VOLUME</div>
+      <a href="#">海投队列 <span class="cnt">12</span></a>
+      <a href="#">回复监测</a>
+      <div class="grp">INTERVIEW</div>
+      <a href="#">面试闭环 <span class="cnt">2</span></a>
+    </nav>
+    <div class="rail-foot"><span class="dot"></span>风控正常<br>数据不出本机 · 每日上限 15</div>
+  </aside>
+
+  <div class="main">
+    <header class="strip">
+      <div class="clock"><b>2026-12-04</b> THU · 14:32 CST</div>
+      <div class="chips">
+        <span class="chip">模型 MOCK</span>
+        <span class="chip warn">额度 6 / 15</span>
+        <span class="chip ok">RISK NORMAL</span>
+        <span class="chip">窗口 09:00–21:00</span>
+      </div>
+    </header>
+
+    <div class="content">
+      <section class="hero">
+        <div>
+          <div class="eyebrow">MORNING BRIEF · SECTOR 12</div>
+          <h1>今日签派</h1>
+          <p>把今天要发生的动作排成一条跑道：先确认 4 个待投递，再处理 2 场面试准备，最后复盘昨天 24 条海投。</p>
+        </div>
+        <div class="actions">
+          <button class="btn">生成周报</button>
+          <button class="btn solid">开始一次精投</button>
+        </div>
+      </section>
+
+      <section class="phases">
+        <div class="phase" style="--w:28%;--c:var(--cyan)"><div class="k">APPLIED</div><div class="v">38</div><div class="d">本周投递 · 精投 14 / 海投 24</div></div>
+        <div class="phase" style="--w:18%;--c:var(--amber)"><div class="k">REPLIED</div><div class="v">7</div><div class="d">回复率 18.4% · 待跟进 2</div></div>
+        <div class="phase hot" style="--w:11%;--c:var(--signal)"><div class="k">INTERVIEW</div><div class="v">4</div><div class="d">本周 2 场 · 明日 10:30</div></div>
+        <div class="phase" style="--w:5%;--c:var(--lime)"><div class="k">OFFER</div><div class="v">1</div><div class="d">谈薪区间 22–28K</div></div>
+      </section>
+
+      <div class="board">
+        <section class="panel">
+          <div class="panel-head"><h2>今日任务 / FLIGHT STRIPS</h2><span class="hint">7 ITEMS · 按紧急度排序</span></div>
+          <div class="flights">
+            <div class="flight" style="--c:var(--signal)">
+              <div class="code">JP-0412</div>
+              <div><div class="t">确认投递 · 某科技后端工程师</div><div class="m">精投评分 86 · 定制简历 v3 已生成 · 招呼语待确认</div></div>
+              <div class="stamp hot">待确认</div><div class="time">14:20</div><div class="go">→</div>
+            </div>
+            <div class="flight" style="--c:var(--amber)">
+              <div class="code">JP-0408</div>
+              <div><div class="t">面试准备包 · 电商平台 · 二面</div><div class="m">明天 10:30 · 8 个高频追问 · 2 个项目薄弱点</div></div>
+              <div class="stamp hot">明日</div><div class="time">13:40</div><div class="go">→</div>
+            </div>
+            <div class="flight" style="--c:var(--cyan)">
+              <div class="code">JP-0391</div>
+              <div><div class="t">回复跟进 · HR 询问到岗时间</div><div class="m">已生成回复草稿 · 需人工确认后发送</div></div>
+              <div class="stamp cool">待回复</div><div class="time">11:08</div><div class="go">→</div>
+            </div>
+            <div class="flight" style="--c:var(--cyan)">
+              <div class="code">JP-0374</div>
+              <div><div class="t">简历工坊 · 后端母版补充项目指标</div><div class="m">项目经历缺少量化结果 · 模块完整度 5/7</div></div>
+              <div class="stamp">待完善</div><div class="time">昨天</div><div class="go">→</div>
+            </div>
+            <div class="flight" style="--c:var(--lime)">
+              <div class="code">JP-0366</div>
+              <div><div class="t">海投复盘 · 24 条已投递</div><div class="m">2 条回复 · 1 条进入面试 · 建议调整关键词</div></div>
+              <div class="stamp good">已交付</div><div class="time">昨天</div><div class="go">→</div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="side">
+          <section class="panel dial">
+            <div class="cap">DAILY QUOTA</div>
+            <svg width="150" height="150" viewBox="0 0 150 150">
+              <circle cx="75" cy="75" r="62" fill="none" stroke="#22303d" stroke-width="8"></circle>
+              <circle cx="75" cy="75" r="62" fill="none" stroke="#63c7c1" stroke-width="8"
+                stroke-dasharray="389" stroke-dashoffset="233" stroke-linecap="round" transform="rotate(-90 75 75)"></circle>
+            </svg>
+            <div class="num">6<span style="font-size:13px;color:#7f93a6">/15</span></div>
+            <div class="cap" style="margin-top:6px">今日已发送 · 剩余 9</div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h2>风控日志</h2><span class="hint">LIVE</span></div>
+            <div class="log">
+              <div class="row"><span class="t">14:02</span><span>节奏校验通过，间隔 96s</span></div>
+              <div class="row"><span class="t">13:41</span><span>页面指纹去重：跳过 3 个重复岗位</span></div>
+              <div class="row"><span class="t">11:20</span><span>DOM 送达校验：2 条 delivered</span></div>
+              <div class="row"><span class="t">09:03</span><span>当日额度重置为 15</span></div>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <section class="panel jobs">
+        <div class="panel-head"><h2>本周航段 / ACTIVE JOBS</h2><span class="hint">按最近动作排序</span></div>
+        <table>
+          <thead><tr><th>岗位</th><th>轨道</th><th>评分</th><th>阶段</th><th>最近动作</th></tr></thead>
+          <tbody>
+            <tr><td><div class="co">某科技 · 后端开发工程师</div><div class="role">上海 · 25–35K · Python / 分布式</div></td><td><span class="tag p">精投</span></td><td class="score">86</td><td><span class="tag">待确认</span></td><td>14:20 定制简历 v3</td></tr>
+            <tr><td><div class="co">电商平台 · 服务端工程师</div><div class="role">杭州 · 30–45K · 高并发</div></td><td><span class="tag p">精投</span></td><td class="score">81</td><td><span class="tag">面试中</span></td><td>13:40 准备包已生成</td></tr>
+            <tr><td><div class="co">数据智能 · Python 工程师</div><div class="role">上海 · 20–30K · 数据平台</div></td><td><span class="tag v">海投</span></td><td class="score">74</td><td><span class="tag">已投递</span></td><td>11:08 HR 已读</td></tr>
+            <tr><td><div class="co">云服务 · 平台研发</div><div class="role">远程 · 28–40K · Kubernetes</div></td><td><span class="tag v">海投</span></td><td class="score">69</td><td><span class="tag">已回复</span></td><td>昨天 18:12 询问到岗</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,38 @@
+# JobPilot 配置示例。复制为 config.yaml 后修改。
+# 优先级：环境变量（JOBPILOT_ 前缀，嵌套用 __）> config.yaml > 代码默认值
+data_dir: ./data
+db_url: sqlite:///./data/jobpilot.db
+
+chrome:
+  port: 9222
+  profile_dir: ./data/chrome-profile
+
+llm:
+  provider: mock          # mock | openai_compatible
+  base_url: https://api.openai.com/v1
+  api_key: ""
+  model_heavy: gpt-4o
+  model_standard: gpt-4o-mini
+  model_light: gpt-4o-mini
+  max_retries: 3
+  backoff_base_seconds: 0.05
+  timeout_seconds: 60
+
+send:
+  daily_cap: 15
+  min_interval_seconds: 90
+  window_start: "09:00"
+  window_end: "21:00"
+  rest_days: [0]          # 0=周一，周日=6
+  max_consecutive_failures: 2
+
+render:
+  font_whitelist: ["SimSun", "Microsoft YaHei", "Arial", "Times New Roman", "Calibri"]
+  office_soffice_path: ""
+  max_auto_fix: 3
+
+eval:
+  pass_k: 3
+
+safety:
+  official_daily_hard_limit: 100

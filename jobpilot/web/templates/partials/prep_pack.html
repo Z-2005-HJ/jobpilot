@@ -1,0 +1,12 @@
+<div class="card">
+  <h2>准备包 · 第 {{ pack.round }} 轮</h2>
+  <p class="muted">{{ pack.company_background }}</p>
+  <h3>可能问题</h3>
+  <ol>
+    {% for q in pack.questions %}
+    <li>{{ q.text }}{% if q.fact_ids %}<span class="tag">fact</span>{% elif q.jd_ref %}<span class="tag">JD</span>{% endif %}</li>
+    {% endfor %}
+  </ol>
+  <h3>反问清单</h3>
+  <ul>{% for q in pack.questions_to_ask %}<li>{{ q }}</li>{% endfor %}</ul>
+</div>

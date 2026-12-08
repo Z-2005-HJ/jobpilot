@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block crumb %}<strong>运营复盘</strong> · 漏斗、周报、对账、Offer 对比{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>运营复盘</h1>
+    <div class="sub">精投与海投分开统计；所有数字由 history 重算，看板与流水必须对账为 0 差异。</div>
+  </div>
+  <div class="flex"><span class="tag">本周 {{ weekly.week }}</span></div>
+</div>
+
+<div class="grid c4" style="margin-bottom:18px;">
+  <div class="card"><h2>精投漏斗</h2><div class="kpi">{{ premium.applied }}</div><div class="muted">回复 {{ premium.replied }} · 面试 {{ premium.interview }} · Offer {{ premium.offer }}</div><div class="muted">回复率 {{ (premium.conversion.reply_rate * 100)|round(1) }}%</div></div>
+  <div class="card"><h2>海投漏斗</h2><div class="kpi">{{ volume.applied }}</div><div class="muted">回复 {{ volume.replied }} · 面试 {{ volume.interview }} · Offer {{ volume.offer }}</div><div class="muted">回复率 {{ (volume.conversion.reply_rate * 100)|round(1) }}%</div></div>
+  <div class="card"><h2>看板对账</h2><div class="kpi {% if reconcile.ok %}ok{% else %}bad{% endif %}">{% if reconcile.ok %}0 差异{% else %}{{ reconcile.diff }}{% endif %}</div><div class="muted">expected vs actual</div></div>
+  <div class="card"><h2>本周简历版本</h2><div class="kpi">{{ weekly.resume_edits }}</div><div class="muted">事实 {{ fact_count }} · 面试场次 {{ interview_count }}</div></div>
+</div>
+
+<div class="grid c2">
+  <div class="card">
+    <h2>本周周报</h2>
+    <div class="stat-list" style="margin-bottom:12px;">
+      <div><b>{{ weekly.premium.applied }}</b><span class="muted">精投投递</span></div>
+      <div><b>{{ weekly.volume.applied }}</b><span class="muted">海投投递</span></div>
+      <div><b>{{ weekly.premium.replied + weekly.volume.replied }}</b><span class="muted">回复</span></div>
+      <div><b>{{ weekly.premium.interview + weekly.volume.interview }}</b><span class="muted">面试</span></div>
+    </div>
+    <h3>下周待办</h3>
+    <ul class="muted" style="padding-left:18px;">{% for item in weekly.next_week_todos %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% if not weekly.next_week_todos %}<div class="muted">暂无待办。</div>{% endif %}
+  </div>
+
+  <div class="card">
+    <h2>可用性口径</h2>
+    <div class="dim"><div class="between"><span>服务可用</span><span class="tag ok">DB 可写</span></div></div>
+    <div class="dim"><div class="between"><span>结果可用 · LLM schema 成功率</span><b>{{ (availability.outcome.llm_schema_success_rate * 100)|round(1) }}%</b></div></div>
+    <div class="dim"><div class="between"><span>风险事件</span><b>{{ availability.outcome.risk_events }}</b></div></div>
+    <div class="dim"><div class="between"><span>业务成功 · 投递回执</span><b>{{ availability.business.deliveries }}</b></div></div>
+    <h3 style="margin-top:12px;">失败分层（近 7 天）</h3>
+    <div class="flex">{% for layer, count in failures.items() %}<span class="tag">{{ layer }} {{ count }}</span>{% endfor %}</div>
+  </div>
+
+  <div class="card">
+    <h2>版本对齐</h2>
+    <h3>Prompt</h3>
+    <div class="flex">{% for item in versions.prompt %}<span class="tag">{{ item }}</span>{% endfor %}</div>
+    <h3 style="margin-top:10px;">Model</h3>
+    <div class="flex">{% for item in versions.model %}<span class="tag">{{ item }}</span>{% endfor %}</div>
+    <h3 style="margin-top:10px;">Knowledge Base</h3>
+    <div class="flex">{% for item in versions.kb %}<span class="tag">{{ item }}</span>{% endfor %}</div>
+    <div class="quote">任何 prompt / 模型 / 知识库变更必须联动三张版本表并跑评测集。</div>
+  </div>
+
+  <div class="card">
+    <h2>谈薪辅助</h2>
+    <form method="get" action="/ops" class="flex" style="margin-bottom:10px;">
+      <input type="text" name="city" value="{{ city }}" placeholder="城市" style="width:110px;">
+      <input type="text" name="keyword" value="{{ keyword }}" placeholder="岗位关键词" style="width:150px;">
+      <button class="btn ghost sm" type="submit">查区间</button>
+    </form>
+    {% if salary_ref.count %}
+    <div class="stat-list" style="margin-bottom:8px;">
+      <div><b>{{ salary_ref.median_low }}-{{ salary_ref.median_high }}K</b><span class="muted">中位区间</span></div>
+      <div><b>{{ salary_ref.low }}-{{ salary_ref.high }}K</b><span class="muted">样本范围</span></div>
+      <div><b>{{ salary_ref.count }}</b><span class="muted">可追溯岗位</span></div>
+    </div>
+    <table>
+      <thead><tr><th>公司 · 岗位</th><th>城市</th><th>薪资</th></tr></thead>
+      <tbody>
+        {% for item in salary_ref.samples %}
+        <tr><td>{{ item.company }} · {{ item.title }}</td><td class="muted">{{ item.city }}</td><td>{{ item.salary }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="quote">区间只来自已入库岗位的薪资字段，可逐条追溯；不给出无来源的「市场价」。</div>
+    {% else %}
+    <div class="empty">没有匹配的薪资样本，先采集或录入岗位。</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Offer 对比</h2>
+    {% if offers %}
+    <table>
+      <thead><tr><th>公司 · 岗位</th><th>薪资</th><th>综合分</th></tr></thead>
+      <tbody>
+        {% for offer in offers %}
+        <tr><td><strong>{{ offer.company }}</strong> · {{ offer.role }}</td><td>{{ offer.salary }}</td><td><b>{{ offer.total }}</b></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">还没有 Offer，先记录一个。</div>{% endif %}
+    <form method="post" action="/ops/offers" style="margin-top:12px;">
+      <div class="form-grid">
+        <div class="field"><label>公司</label><input type="text" name="company"></div>
+        <div class="field"><label>岗位</label><input type="text" name="role"></div>
+        <div class="field"><label>薪资</label><input type="text" name="salary"></div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>成长 1-5</label><input type="number" name="growth" value="3" min="1" max="5"></div>
+        <div class="field"><label>稳定 1-5</label><input type="number" name="stability" value="3" min="1" max="5"></div>
+        <div class="field"><label>通勤 1-5</label><input type="number" name="commute" value="3" min="1" max="5"></div>
+        <div class="field"><label>团队 1-5</label><input type="number" name="team" value="3" min="1" max="5"></div>
+        <div class="field"><label>行业 1-5</label><input type="number" name="industry" value="3" min="1" max="5"></div>
+      </div>
+      <button class="btn ghost" type="submit">加入对比</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

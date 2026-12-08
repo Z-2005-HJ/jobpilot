@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block crumb %}<strong>面试闭环</strong> · 准备包 / 模拟追问 / 评分 / 复盘 / 训练{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>面试闭环</h1>
+    <div class="sub">追问必须基于回答内容：先解析 STAR、量化与逻辑跳跃，再针对性追问，禁止假模拟。</div>
+  </div>
+</div>
+
+{% if graded %}<div class="alert ok">评分已生成：五维分项由程序汇总，弱项已写入复盘。</div>{% endif %}
+{% if retroed %}<div class="alert ok">复盘完成：弱项已自动生成 1–2 个训练任务。</div>{% endif %}
+
+<div class="grid c2" style="margin-bottom:18px;">
+  <div class="card">
+    <h2>新建面试场次</h2>
+    <form method="post" action="/interview/new">
+      <div class="field"><label>岗位</label>
+        <select name="job_id" required>
+          <option value="">选择岗位</option>
+          {% for job in jobs %}<option value="{{ job.id }}">{{ job.label }}（{{ job.status|status_label }}）</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>轮次</label><input type="number" name="round_no" value="1" min="1" max="5"></div>
+        <div class="field"><label>难度</label>
+          <select name="difficulty">
+            <option value="junior">初级</option>
+            <option value="senior" selected>资深</option>
+            <option value="stress">压力面</option>
+          </select>
+        </div>
+        <div class="field"><label>面试官风格</label>
+          <select name="interviewer_style">
+            <option value="warm" selected>温和</option>
+            <option value="direct">直接</option>
+            <option value="picky">挑剔</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn" type="submit">创建并开始</button>
+    </form>
+  </div>
+
+  <div class="card pad0">
+    <div style="padding:16px 18px 10px;"><h2 style="margin:0;">训练计划</h2><div class="muted">复盘产出的弱项自动变成每天 1–2 个任务。</div></div>
+    <table>
+      <thead><tr><th>任务</th><th>截止</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+        {% for task in training %}
+        <tr>
+          <td><strong>{{ task.title }}</strong><div class="muted">{{ task.detail }}</div></td>
+          <td class="muted">{{ task.due_date or "-" }}</td>
+          <td>{% if task.done %}<span class="tag ok">已完成</span>{% else %}<span class="tag warn">进行中</span>{% endif %}</td>
+          <td>
+            <form class="inline" method="post" action="/interview/training/{{ task.id }}/toggle">
+              <input type="hidden" name="done" value="{% if task.done %}0{% else %}1{% endif %}">
+              <button class="btn sm ghost" type="submit">{% if task.done %}撤销{% else %}完成{% endif %}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if not training %}<div class="empty">暂无训练任务，先完成一次模拟与复盘。</div>{% endif %}
+  </div>
+</div>
+
+<div class="card pad0" style="margin-bottom:18px;">
+  <div style="padding:16px 18px 10px;"><h2 style="margin:0;">面试场次</h2><div class="muted">准备包、逐轮追问、评分与复盘都在场次详情里。</div></div>
+  <table>
+    <thead><tr><th>岗位</th><th>轮次</th><th>难度 / 风格</th><th>轮数</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for session in sessions %}
+      <tr>
+        <td><strong>{{ session.job }}</strong></td>
+        <td>第 {{ session.round }} 轮</td>
+        <td class="muted">{{ session.difficulty }} / {{ session.style }}</td>
+        <td>{{ session.turns }}</td>
+        <td>{% if session.status == 'graded' %}<span class="tag ok">已评分</span>{% elif session.status == 'active' %}<span class="tag warn">进行中</span>{% else %}<span class="tag">{{ session.status }}</span>{% endif %}</td>
+        <td class="muted">{{ session.created_at|datetime_label }}</td>
+        <td><a class="btn sm" href="/interview/{{ session.id }}">进入场次</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not sessions %}<div class="empty">还没有面试场次，选择一个已投递岗位创建。</div>{% endif %}
+</div>
+
+<div class="card pad0">
+  <div style="padding:16px 18px 10px;"><h2 style="margin:0;">分类题库</h2><div class="muted">基础题 / 项目深挖 / HR 反问；真实问题可沉淀复用。</div></div>
+  <table>
+    <thead><tr><th>公司</th><th>岗位</th><th>轮次</th><th>问题</th><th>标签</th></tr></thead>
+    <tbody>
+      {% for item in questions %}
+      <tr>
+        <td>{{ item.company or "-" }}</td>
+        <td>{{ item.role or "-" }}</td>
+        <td>第 {{ item.round }} 轮</td>
+        <td>{{ item.question }}</td>
+        <td>{% for tag in item.tags %}<span class="tag">{{ tag }}</span> {% endfor %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not questions %}<div class="empty">题库为空。</div>{% endif %}
+  <div style="padding:0 18px 18px;">
+    <form method="post" action="/interview/questions" class="flex" style="align-items:flex-end;">
+      <div class="field" style="flex:1;min-width:220px;margin:0;"><label>沉淀一条真实问题</label><input type="text" name="question" placeholder="面试中被问到的问题"></div>
+      <div class="field" style="margin:0;"><label>公司</label><input type="text" name="company" style="width:120px;"></div>
+      <div class="field" style="margin:0;"><label>岗位</label><input type="text" name="role" style="width:130px;"></div>
+      <div class="field" style="margin:0;"><label>标签</label><input type="text" name="tags" placeholder="project,hr" style="width:120px;"></div>
+      <button class="btn ghost" type="submit">加入题库</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

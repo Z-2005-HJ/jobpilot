@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobPilot · 流程看板</title>
+<style>
+  :root{
+    --bg:#eef2f7; --ink:#0f172a; --muted:#64748b; --line:#dbe3ee; --card:#fff;
+    --brand:#2563eb; --brand-soft:#e8f0ff; --lime:#c8f169; --lime-ink:#233014;
+    --green:#0f9f6e; --amber:#b7791f; --violet:#7c3aed; --red:#dc2626;
+    --shadow:0 10px 24px rgba(15,23,42,.07);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;font-size:14px}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit}
+  .top{height:60px;background:#0f172a;color:#e2e8f0;display:flex;align-items:center;gap:18px;padding:0 22px;position:sticky;top:0;z-index:20}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;letter-spacing:.2px;white-space:nowrap}
+  .logo .mark{width:28px;height:28px;border-radius:8px;background:var(--lime);color:var(--lime-ink);display:grid;place-items:center;font-size:11px;font-weight:800}
+  .top .search{display:flex;align-items:center;gap:8px;background:#1e293b;border:1px solid #334155;border-radius:9px;padding:7px 11px;width:290px;color:#94a3b8}
+  .top .search input{background:transparent;border:none;outline:none;color:#e2e8f0;font-size:13px;width:100%;font-family:inherit}
+  .top .grow{flex:1}
+  .chip{font-size:11px;padding:4px 9px;border-radius:999px;background:#1e293b;border:1px solid #334155;color:#94a3b8;white-space:nowrap}
+  .chip.lime{background:rgba(200,241,105,.12);border-color:rgba(200,241,105,.35);color:var(--lime)}
+  .btn{border:1px solid var(--line);background:#fff;color:#334155;padding:8px 14px;border-radius:9px;font-size:13px;cursor:pointer;font-weight:500}
+  .btn:hover{border-color:#bfd3f2;color:var(--brand)}
+  .btn.lime{background:var(--lime);border-color:var(--lime);color:var(--lime-ink);font-weight:700}
+  .btn.lime:hover{filter:brightness(1.03);color:var(--lime-ink)}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--brand)}
+  .subbar{display:flex;align-items:center;gap:10px;padding:16px 22px 0;flex-wrap:wrap}
+  .tabs{display:flex;gap:4px;background:#e3eaf3;border:1px solid #d5e0ed;border-radius:11px;padding:4px}
+  .tabs button{border:none;background:transparent;color:#475569;padding:7px 13px;border-radius:8px;font-size:12.5px;cursor:pointer}
+  .tabs button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+  .subbar .right{margin-left:auto;display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px}
+  .wrap{padding:16px 22px 40px}
+  .kpis{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+  .kpi{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:baseline;min-width:132px}
+  .kpi b{font-size:20px}
+  .kpi span{font-size:11.5px;color:var(--muted)}
+  .board{display:grid;grid-template-columns:repeat(4,minmax(230px,1fr));gap:14px;align-items:start}
+  .col{background:rgba(255,255,255,.55);border:1px solid #dfe7f1;border-radius:14px;padding:10px}
+  .col.hide{display:none}
+  .col-head{display:flex;align-items:center;gap:8px;padding:4px 6px 10px}
+  .col-head i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--brand))}
+  .col-head b{font-size:12.5px}
+  .col-head .n{margin-left:auto;font-size:11px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+  .cards{display:flex;flex-direction:column;gap:9px;min-height:60px}
+  .job{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 12px 11px;cursor:grab;transition:box-shadow .15s,transform .15s}
+  .job:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+  .job .toprow{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .job .co{font-weight:700;font-size:13px}
+  .job .role{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .score{font-size:11px;font-weight:700;border-radius:7px;padding:3px 7px;background:#f1f5f9;color:#475569;white-space:nowrap}
+  .score.hi{background:#e7f6ef;color:#0f9f6e}
+  .score.mid{background:#fdf4e3;color:#b7791f}
+  .job .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+  .tag{font-size:10px;color:#475569;background:#f4f7fb;border:1px solid #e2e9f3;border-radius:6px;padding:2px 6px}
+  .job .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:9px;border-top:1px dashed #e6edf6}
+  .job .meta{font-size:10.5px;color:#94a3b8}
+  .job .move{border:none;background:var(--brand-soft);color:var(--brand);font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:7px;cursor:pointer}
+  .job .move:hover{background:#d8e6ff}
+  .empty{color:#94a3b8;text-align:center;font-size:12px;padding:20px 8px;border:1px dashed #d5e0ed;border-radius:10px}
+  /* bottom */
+  .bottom{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;margin-top:18px}
+  .panel{background:#fff;border:1.5px solid var(--line);border-radius:14px}
+  .panel-head{padding:13px 15px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .panel-head h3{margin:0;font-size:13px}
+  .panel-head .hint{font-size:11px;color:var(--muted)}
+  .tasks{padding:4px 8px 10px}
+  .task{display:flex;align-items:flex-start;gap:10px;padding:9px 8px;border-radius:9px;cursor:pointer}
+  .task:hover{background:#f7f9fc}
+  .task input{appearance:none;width:17px;height:17px;border:1.5px solid #cbd5e1;border-radius:5px;margin:1px 0 0;flex:0 0 17px;cursor:pointer;position:relative;background:#fff}
+  .task input:checked{background:var(--brand);border-color:var(--brand)}
+  .task input:checked::after{content:"";position:absolute;left:5px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+  .task .t{font-size:12.5px;line-height:1.45}
+  .task .m{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .task.done .t{text-decoration:line-through;color:#94a3b8}
+  .task .pill{margin-left:auto;font-size:10px;padding:2px 7px;border-radius:999px;white-space:nowrap;background:#fdf4e3;color:var(--amber)}
+  .task .pill.green{background:#e7f6ef;color:var(--green)}
+  .quota{padding:14px 15px 18px}
+  .quota .row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;color:#475569}
+  .bar{height:9px;background:#eef2f7;border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;width:40%;background:linear-gradient(90deg,#2563eb,#60a5fa);border-radius:999px}
+  .quota .note{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.7}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#0f172a;color:#e2e8f0;padding:10px 16px;border-radius:10px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:40}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  /* modal */
+  .mask{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:30}
+  .mask.on{display:flex}
+  .modal{width:min(520px,100%);background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,.28);overflow:hidden}
+  .modal header{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .modal h3{margin:0;font-size:15px}
+  .modal .x{border:none;background:transparent;font-size:20px;cursor:pointer;color:#64748b;line-height:1}
+  .modal .body{padding:12px 18px;max-height:46vh;overflow:auto}
+  .pick{display:flex;gap:10px;align-items:center;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
+  .pick:has(input:checked){border-color:var(--brand);background:#f6f9ff}
+  .pick input{accent-color:var(--brand);width:16px;height:16px}
+  .pick .co{font-size:12.5px;font-weight:600}
+  .pick .role{font-size:11px;color:var(--muted)}
+  .pick .s{margin-left:auto;font-size:11px;color:var(--green);font-weight:700}
+  .modal footer{padding:12px 18px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line)}
+  .modal .err{color:var(--red);font-size:11.5px;display:none}
+  .modal .err.on{display:block}
+  @media(max-width:1100px){.board{grid-template-columns:repeat(2,minmax(230px,1fr))}.bottom{grid-template-columns:1fr}}
+  @media(max-width:680px){.top{gap:10px;padding:0 12px}.top .search{display:none}.wrap{padding:12px}.board{grid-template-columns:1fr}.subbar{padding:12px 12px 0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo"><span class="mark">JP</span>JobPilot</div>
+  <div class="search">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" placeholder="搜公司 / 岗位 / 关键词…">
+  </div>
+  <div class="grow"></div>
+  <span class="chip lime">额度 6 / 15</span>
+  <span class="chip">模型 mock</span>
+  <button class="btn lime" id="openBatch">批量确认</button>
+</header>
+
+<div class="subbar">
+  <div class="tabs" id="tabs">
+    <button class="on" data-stage="all">全部</button>
+    <button data-stage="pending">待确认</button>
+    <button data-stage="sent">已投递</button>
+    <button data-stage="reply">已回复</button>
+    <button data-stage="interview">面试中</button>
+  </div>
+  <div class="right"><span id="hint">8 个岗位 · 今天 12:04 更新</span></div>
+</div>
+
+<div class="wrap">
+  <div class="kpis">
+    <div class="kpi"><b id="kTotal">8</b><span>进行中</span></div>
+    <div class="kpi"><b id="kPending">3</b><span>待确认</span></div>
+    <div class="kpi"><b id="kSent">3</b><span>已投递</span></div>
+    <div class="kpi"><b id="kReply">1</b><span>已回复</span></div>
+    <div class="kpi"><b id="kItv">1</b><span>面试中</span></div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="bottom">
+    <section class="panel">
+      <div class="panel-head"><h3>今日任务</h3><span class="hint">勾选状态会保存在本机</span></div>
+      <div class="tasks" id="tasks">
+        <label class="task"><input type="checkbox"><div><div class="t">确认 3 个待投递岗位的招呼语</div><div class="m">逐条通过九项质检后再发送</div></div><span class="pill">待确认</span></label>
+        <label class="task"><input type="checkbox"><div><div class="t">准备「电商平台」二面</div><div class="m">明天 10:30 · 高频追问 8 个</div></div><span class="pill">明日</span></label>
+        <label class="task"><input type="checkbox"><div><div class="t">回复「数据智能」HR 的到岗时间</div><div class="m">草稿已生成</div></div><span class="pill green">已回复</span></label>
+        <label class="task"><input type="checkbox"><div><div class="t">给后端母版补充项目量化结果</div><div class="m">简历工坊 · 模块完整度 5/7</div></div><span class="pill">待完善</span></label>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h3>今日额度</h3><span class="hint">官方上限 100 · 系统默认 15</span></div>
+      <div class="quota">
+        <div class="row"><span>已发送</span><b>6 / 15</b></div>
+        <div class="bar"><i></i></div>
+        <div class="note">剩余 9 条。检测到验证码或频率限制会立即停止并加锁，不做任何绕过。</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="modal">
+    <header><h3>批量确认投递</h3><button class="x" id="closeBatch">×</button></header>
+    <div class="body" id="picks"></div>
+    <footer>
+      <span class="err" id="err">请至少选择一个岗位</span>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn" id="cancelBatch">取消</button>
+        <button class="btn lime" id="doBatch">确认发送</button>
+      </div>
+    </footer>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STAGES = [
+  { key: 'pending', name: '待确认', color: '#f59e0b' },
+  { key: 'sent', name: '已投递', color: '#2563eb' },
+  { key: 'reply', name: '已回复', color: '#0f9f6e' },
+  { key: 'interview', name: '面试中', color: '#7c3aed' }
+];
+const NEXT = { pending: 'sent', sent: 'reply', reply: 'interview', interview: '' };
+const NEXT_LABEL = { pending: '确认投递', sent: '标记回复', reply: '进入面试', interview: '' };
+
+let jobs = [
+  { id: 1, co: '某科技', role: '后端开发工程师', city: '上海', salary: '25–35K', score: 86, stage: 'pending', tags: ['Python', '分布式'], meta: '14:20 定制简历 v3' },
+  { id: 2, co: '智能驾驶', role: '平台研发工程师', city: '北京', salary: '30–45K', score: 79, stage: 'pending', tags: ['Go', 'K8s'], meta: '13:02 评分完成' },
+  { id: 3, co: 'SaaS 初创', role: 'Python 工程师', city: '远程', salary: '20–30K', score: 72, stage: 'pending', tags: ['FastAPI', '全栈'], meta: '11:45 待确认招呼语' },
+  { id: 4, co: '数据智能', role: 'Python 工程师', city: '上海', salary: '20–30K', score: 74, stage: 'sent', tags: ['数据平台'], meta: '11:08 HR 已读' },
+  { id: 5, co: '云服务', role: '平台研发', city: '远程', salary: '28–40K', score: 69, stage: 'sent', tags: ['Kubernetes'], meta: '昨天 18:12 已投递' },
+  { id: 6, co: '金融科技', role: '服务端开发', city: '深圳', salary: '26–38K', score: 65, stage: 'sent', tags: ['Java', '交易'], meta: '昨天 16:40 已投递' },
+  { id: 7, co: '内容平台', role: '后端工程师', city: '广州', salary: '22–32K', score: 77, stage: 'reply', tags: ['高并发', '推荐'], meta: '10:12 询问到岗时间' },
+  { id: 8, co: '电商平台', role: '服务端工程师', city: '杭州', salary: '30–45K', score: 81, stage: 'interview', tags: ['高并发', '分布式'], meta: '明天 10:30 二面' }
+];
+const savedTasks = JSON.parse(localStorage.getItem('jp-proto-tasks') || '[]');
+let active = 'all';
+const board = document.getElementById('board');
+const q = document.getElementById('q');
+const toastEl = document.getElementById('toast');
+const mask = document.getElementById('mask');
+
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('on');
+  clearTimeout(toastEl._t);
+  toastEl._t = setTimeout(() => toastEl.classList.remove('on'), 2200);
+}
+
+function scoreClass(n) { return n >= 80 ? 'hi' : n >= 70 ? 'mid' : ''; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function render() {
+  const term = q.value.trim().toLowerCase();
+  const shown = jobs.filter(j => !term || (j.co + j.role + j.city + j.tags.join('')).toLowerCase().includes(term));
+  board.innerHTML = STAGES.map(stage => {
+    const list = shown.filter(j => j.stage === stage.key);
+    const cards = list.length ? list.map(j => `
+      <article class="job" data-id="${j.id}">
+        <div class="toprow">
+          <div><div class="co">${esc(j.co)}</div><div class="role">${esc(j.role)}</div></div>
+          <span class="score ${scoreClass(j.score)}">${j.score}</span>
+        </div>
+        <div class="tags"><span class="tag">${esc(j.city)}</span><span class="tag">${esc(j.salary)}</span>${j.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+        <div class="foot">
+          <span class="meta">${esc(j.meta)}</span>
+          ${NEXT[j.stage] ? `<button class="move" data-move="${j.id}">${NEXT_LABEL[j.stage]} →</button>` : `<span class="meta">待结果</span>`}
+        </div>
+      </article>`).join('') : '<div class="empty">暂无岗位</div>';
+    const hide = active !== 'all' && active !== stage.key ? ' hide' : '';
+    return `<section class="col${hide}" data-col="${stage.key}">
+      <div class="col-head"><i style="--c:${stage.color}"></i><b>${stage.name}</b><span class="n">${list.length}</span></div>
+      <div class="cards">${cards}</div>
+    </section>`;
+  }).join('');
+
+  const count = k => jobs.filter(j => j.stage === k).length;
+  document.getElementById('kTotal').textContent = jobs.length;
+  document.getElementById('kPending').textContent = count('pending');
+  document.getElementById('kSent').textContent = count('sent');
+  document.getElementById('kReply').textContent = count('reply');
+  document.getElementById('kItv').textContent = count('interview');
+  document.getElementById('hint').textContent = `${jobs.length} 个岗位 · 今天 12:04 更新`;
+}
+
+board.addEventListener('click', e => {
+  const btn = e.target.closest('[data-move]');
+  if (!btn) return;
+  const job = jobs.find(j => j.id === Number(btn.dataset.move));
+  if (!job || !NEXT[job.stage]) return;
+  job.stage = NEXT[job.stage];
+  job.meta = '刚刚 · 人工推进';
+  render();
+  toast(`「${job.co}」已推进到${STAGES.find(s => s.key === job.stage).name}`);
+});
+
+q.addEventListener('input', render);
+document.getElementById('tabs').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-stage]');
+  if (!btn) return;
+  active = btn.dataset.stage;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b === btn));
+  render();
+});
+
+function openBatch() {
+  const pending = jobs.filter(j => j.stage === 'pending');
+  document.getElementById('picks').innerHTML = pending.length ? pending.map(j => `
+    <label class="pick"><input type="checkbox" value="${j.id}">
+      <div><div class="co">${esc(j.co)} · ${esc(j.role)}</div><div class="role">${esc(j.city)} · ${esc(j.salary)}</div></div>
+      <span class="s">${j.score}</span></label>`).join('') : '<div class="empty">没有待确认岗位</div>';
+  document.getElementById('err').classList.remove('on');
+  mask.classList.add('on');
+}
+document.getElementById('openBatch').addEventListener('click', openBatch);
+document.getElementById('closeBatch').addEventListener('click', () => mask.classList.remove('on'));
+document.getElementById('cancelBatch').addEventListener('click', () => mask.classList.remove('on'));
+mask.addEventListener('click', e => { if (e.target === mask) mask.classList.remove('on'); });
+
+document.getElementById('doBatch').addEventListener('click', () => {
+  const checked = [...document.querySelectorAll('#picks input:checked')].map(i => Number(i.value));
+  if (!checked.length) { document.getElementById('err').classList.add('on'); return; }
+  jobs.forEach(j => { if (checked.includes(j.id)) { j.stage = 'sent'; j.meta = '刚刚 · 批量确认'; } });
+  mask.classList.remove('on');
+  render();
+  toast(`已确认发送 ${checked.length} 个岗位`);
+});
+
+document.querySelectorAll('#tasks .task').forEach((row, i) => {
+  const box = row.querySelector('input');
+  if (savedTasks.includes(i)) box.checked = true;
+  const sync = () => row.classList.toggle('done', box.checked);
+  sync();
+  box.addEventListener('change', () => {
+    sync();
+    const done = [...document.querySelectorAll('#tasks input')].map((b, idx) => b.checked ? idx : -1).filter(n => n >= 0);
+    localStorage.setItem('jp-proto-tasks', JSON.stringify(done));
+  });
+});
+
+render();
+</script>
+</body>
+</html>

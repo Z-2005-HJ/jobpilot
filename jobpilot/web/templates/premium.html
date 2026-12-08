@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block crumb %}<strong>精投</strong> · 上传 JD → 评分解释 → 定制简历 → 确认投递{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>精投链路</h1>
+    <div class="sub">面向目标公司逐岗深度定制：即传即出稿，不和后台海投抢额度。</div>
+  </div>
+  <div class="flex"><span class="tag ok">已确认事实 {{ facts_confirmed }}</span></div>
+</div>
+
+{% if error == 'empty' %}<div class="alert err">请粘贴 JD 文本、填写链接或上传文件。</div>{% endif %}
+{% if error == 'parse' %}<div class="alert err">JD 解析失败，已记录事件；请检查链接是否可访问或换用文本粘贴。</div>{% endif %}
+{% if error == 'format' %}<div class="alert err">JD 文件仅支持 PDF / PNG / JPG / WEBP。</div>{% endif %}
+{% if created %}<div class="alert ok">已生成新简历版本。版本不可覆盖，可在下方版本列表中对比。</div>{% endif %}
+
+<div class="grid c2" style="margin-bottom:18px;">
+  <div class="card">
+    <h2>上传目标公司 JD</h2>
+    <form method="post" action="/premium/jd" enctype="multipart/form-data">
+      <div class="field"><label>粘贴 JD 文本（推荐，完整存档快照）</label><textarea name="text" placeholder="岗位：后端开发工程师&#10;公司：某某科技&#10;要求：本科，3 年以上 Python 经验，熟悉 SQL、Redis、分布式系统。"></textarea></div>
+      <div class="field"><label>或填写 JD 链接</label><input type="text" name="link" placeholder="https://..."></div>
+      <div class="field"><label>或上传 JD 文件（PDF / 截图）</label><input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.webp"></div>
+      <button class="btn" type="submit">解析并评分</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>精投四步</h2>
+    <div class="dim"><strong>1 · 解析并评分</strong><div class="muted">硬性条件先过滤；五维打分逐条对齐 JD 要求与事实条目。</div></div>
+    <div class="dim"><strong>2 · 定制新简历</strong><div class="muted">按这份 JD 重排经历、改措辞，独立成稿、不覆盖母版。</div></div>
+    <div class="dim"><strong>3 · 人工确认</strong><div class="muted">确认分数、定制简历与招呼语后才进入投递队列。</div></div>
+    <div class="dim"><strong>4 · 导出投递</strong><div class="muted">复用海投执行引擎与节流；幂等键保证绝不重复发送。</div></div>
+    <div class="quote">评分必须可解释：任何分数都能展开到具体 JD 条目与简历事实条目。</div>
+  </div>
+</div>
+
+<div class="card pad0">
+  <div style="padding:16px 18px 10px;"><h2 style="margin:0;">精投岗位</h2><div class="muted">按创建时间倒序；点进详情查看分项与版本。</div></div>
+  <table>
+    <thead><tr><th>公司 · 岗位</th><th>城市</th><th>薪资</th><th>分数</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for job in jobs %}
+      <tr>
+        <td><strong>{{ job.company }}</strong> · {{ job.title }}</td>
+        <td>{{ job.city or "-" }}</td>
+        <td>{{ job.salary or "-" }}</td>
+        <td>{% if job.score is not none %}<b>{{ job.score }}</b>{% else %}<span class="muted">未评分</span>{% endif %}</td>
+        <td><span class="tag {% if job.status in ('offer','interviewing','replied') %}ok{% elif job.status in ('rejected','error') %}bad{% endif %}">{{ job.status|status_label }}</span></td>
+        <td><a class="btn sm" href="/premium/{{ job.id }}">进入精投</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not jobs %}<div class="empty">还没有精投岗位。粘贴一份目标公司 JD 开始。</div>{% endif %}
+</div>
+{% endblock %}

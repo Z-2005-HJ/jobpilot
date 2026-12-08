@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block crumb %}<strong>海投</strong> · 批量采集 → 规则筛选 → 通用简历 → 缓慢批量投递{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>海投链路</h1>
+    <div class="sub">后台常驻的低速流水线：采集与筛选跑完后入队，投递引擎按节流缓慢发送，不抢精投额度。</div>
+  </div>
+  <div class="flex">
+    <a class="btn ghost" href="/monitor">回复监测</a>
+  </div>
+</div>
+
+{% if collected %}<div class="alert ok">采集完成：新增 {{ collected }} 个岗位，扫描 {{ pages }} 页，去重 {{ duplicates }} 条{% if stopped %}（停止原因：{{ stopped }}）{% endif %}。</div>{% endif %}
+{% if screened or filtered %}<div class="alert ok">规则筛选完成：通过 {{ screened }} 个（pending → ready），排除 {{ filtered }} 个（命中排除词 / 黑名单）。</div>{% endif %}
+{% if approved %}<div class="alert ok">已确认 {{ approved }} 个岗位进入投递队列。</div>{% endif %}
+{% if sent or failed or skipped %}<div class="alert info">发送结果：成功 {{ sent }} · 失败 {{ failed }} · 跳过 {{ skipped }}{% if stopped %}（停止原因：{{ stopped }}）{% endif %}。</div>{% endif %}
+{% if error == 'no_fixture' %}<div class="alert err">没有离线采集 fixture。请先运行 <code>python fixtures/build_fixtures.py</code>。</div>{% endif %}
+{% if error == 'no_approved' %}<div class="alert err">没有已确认的岗位。先在队列里批量确认，或在精投详情里确认投递。</div>{% endif %}
+{% if error == 'resume' %}<div class="alert err">通用简历生成失败：请确认个人档案与已确认事实，事件已记录。</div>{% endif %}
+{% if error == 'no_version' %}<div class="alert err">可发送岗位缺少简历版本，事件已记录。</div>{% endif %}
+{% if locked_until %}<div class="alert err">风控锁定中：{{ lock_reason }}，解锁时间 {{ locked_until|datetime_label }}。所有发送立即停止。</div>{% endif %}
+
+<div class="grid c4" style="margin-bottom:18px;">
+  <div class="card"><h2>海投岗位</h2><div class="kpi">{{ volume_total }}</div><div class="muted">采集入库，与精投共用岗位池</div></div>
+  <div class="card"><h2>队列待发送</h2><div class="kpi">{{ queued_states.get('pending', 0) }}</div><div class="muted">发送中 {{ queued_states.get('sending', 0) }} · 失败 {{ queued_states.get('failed', 0) }}</div></div>
+  <div class="card"><h2>已发送回执</h2><div class="kpi">{{ delivered }}</div><div class="muted">每次投递保留原文、时间、结果与截图</div></div>
+  <div class="card"><h2>今日额度</h2><div class="kpi">{{ sent_today }}<small> / {{ cfg.daily_cap }}</small></div><div class="muted">窗口 {{ cfg.window_start }}-{{ cfg.window_end }} · 最小间隔 {{ cfg.min_interval_seconds }}s</div></div>
+</div>
+
+<div class="grid c2" style="margin-bottom:18px;">
+  <div class="card">
+    <h2>批量采集</h2>
+    {% if fixture_count %}
+    <form method="post" action="/volume/collect">
+      <div class="form-grid">
+        <div class="field"><label>关键词</label><input type="text" name="keyword" value="Python"></div>
+        <div class="field"><label>城市</label><input type="text" name="city" value="上海"></div>
+        <div class="field"><label>最大页数</label><input type="number" name="max_pages" value="{{ collect_cfg.max_pages }}" min="1" max="10"></div>
+        <div class="field"><label>批次 ID（可留空）</label><input type="text" name="batch_id" placeholder="web-batch"></div>
+      </div>
+      <button class="btn" type="submit">开始采集（离线 fixture）</button>
+    </form>
+    <div class="quote">严格串行、低频、可随时中断；翻页间隔 {{ collect_cfg.inter_page_delay_seconds }} 秒，断点续采与页面指纹防重全部落库。</div>
+    {% else %}
+    <div class="empty">未找到 <code>fixtures/collect/list-*.html</code>，请先运行 <code>python fixtures/build_fixtures.py</code>。</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>强度档位与安全护栏</h2>
+    <table>
+      <thead><tr><th>档位</th><th>每日上限</th><th>发送间隔</th><th>适用</th></tr></thead>
+      <tbody>
+        {% for preset in presets %}
+        <tr><td><strong>{{ preset.name }}</strong></td><td>{{ preset.cap }}</td><td>{{ preset.interval }}</td><td class="muted">{{ preset.scene }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="quote">物理下限由平台风控决定：默认间隔 {{ cfg.min_interval_seconds }} 秒，投 30 个岗位需要一到两小时，这不是技术缺陷。</div>
+    <div class="flex">
+      <span class="tag {% if locked_until %}bad{% else %}ok{% endif %}">{% if locked_until %}风控锁定{% else %}风控正常{% endif %}</span>
+      <span class="tag">连续失败上限 {{ cfg.max_consecutive_failures }}</span>
+      <span class="tag">休息日 {{ cfg.rest_days|join(', ') }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="card pad0">
+  <div style="padding:16px 18px 12px;" class="between">
+    <div><h2 style="margin:0;">投递队列</h2><div class="muted">四态：待发送 / 发送中 / 已发送 / 失败；确认后才进入 approved。</div></div>
+    <div class="flex">
+      <form class="inline" method="post" action="/volume/screen">
+        <input type="hidden" name="batch_id" value="">
+        <button class="btn ghost" type="submit">规则筛选（pending → ready）</button>
+      </form>
+      <form class="inline" method="post" action="/volume/approve">
+        <input type="hidden" name="batch_id" value="">
+        <button class="btn ghost" type="submit">批量确认（ready → approved）</button>
+      </form>
+      <form method="post" action="/volume/send" class="flex">
+        <input type="hidden" name="batch_id" value="">
+        <input type="number" name="limit" value="10" min="1" max="30" style="width:80px;">
+        <button class="btn" type="submit">启动沙箱发送</button>
+      </form>
+    </div>
+  </div>
+  <table>
+    <thead><tr><th>岗位</th><th>公司</th><th>分数</th><th>状态</th><th>原因</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ item.title }}</td>
+        <td>{{ item.company }}</td>
+        <td>{{ item.score or "-" }}</td>
+        <td><span class="tag {% if item.state == 'sent' %}ok{% elif item.state == 'failed' %}bad{% elif item.state == 'sending' %}warn{% endif %}">{{ item.state|state_label }}</span></td>
+        <td class="muted">{{ item.reason or "-" }}</td>
+        <td>
+          <form class="inline" method="post" action="/volume/queue/{{ item.id }}/remove">
+            <button class="btn sm bad" type="submit">移除</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not items %}<div class="empty">队列为空：先采集，再把岗位推进到 ready / approved。</div>{% endif %}
+</div>
+
+<div class="card pad0" style="margin-top:18px;">
+  <div style="padding:16px 18px 10px;"><h2 style="margin:0;">海投岗位明细</h2><div class="muted">按批次查看，采集来源标记为 boss_collect。</div></div>
+  <table>
+    <thead><tr><th>公司 · 岗位</th><th>批次</th><th>分数</th><th>状态</th></tr></thead>
+    <tbody>
+      {% for job in volume_jobs %}
+      <tr>
+        <td><strong>{{ job.company }}</strong> · {{ job.title }}</td>
+        <td class="muted">{{ job.batch_id or "-" }}</td>
+        <td>{{ job.score or "-" }}</td>
+        <td><span class="tag {% if job.status in ('replied','interviewing','offer') %}ok{% elif job.status in ('rejected','error') %}bad{% endif %}">{{ job.status|status_label }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not volume_jobs %}<div class="empty">还没有海投岗位。</div>{% endif %}
+</div>
+{% endblock %}

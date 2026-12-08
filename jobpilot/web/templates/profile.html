@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block crumb %}<strong>建档</strong> · 个人档案 / 简历导入 / 事实台账 / 能力盘点{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>建档</h1>
+    <div class="sub">一次填写、全流程复用。简历、招呼语、面试答案只能引用「已确认」的事实条目。</div>
+  </div>
+  <div class="flex">
+    <span class="tag ok">已确认 {{ confirmed_count }}</span>
+    <span class="tag warn">待确认 {{ facts|length - confirmed_count }}</span>
+  </div>
+</div>
+
+<div class="tabs">
+  <a class="{% if tab == 'profile' %}active{% endif %}" href="/profile?tab=profile">个人档案</a>
+  <a class="{% if tab == 'import' %}active{% endif %}" href="/profile?tab=import">简历导入</a>
+  <a class="{% if tab == 'facts' %}active{% endif %}" href="/profile?tab=facts">事实台账</a>
+  <a class="{% if tab == 'capability' %}active{% endif %}" href="/profile?tab=capability">能力盘点</a>
+</div>
+
+{% if saved %}<div class="alert ok">个人档案已保存。</div>{% endif %}
+{% if assessed %}<div class="alert ok">能力盘点已重新生成。</div>{% endif %}
+{% if imported %}<div class="alert ok">已导入 {{ imported }} 条事实{% if manual %}，其中 {{ manual }} 段需要人工补录{% endif %}。请在「事实台账」逐条确认。</div>{% endif %}
+{% if error == 'format' %}<div class="alert err">不支持的文件格式，请上传 PDF / DOCX / 图片。</div>{% endif %}
+{% if error == 'parse' %}<div class="alert err">解析失败，已保留原文件并记录事件，请检查文件或改用文本录入。</div>{% endif %}
+
+{% if tab == 'profile' %}
+<div class="card">
+  <h2>个人档案</h2>
+  <form method="post" action="/profile/save">
+    <div class="form-grid">
+      <div class="field"><label>姓名</label><input type="text" name="name" value="{{ profile.name }}"></div>
+      <div class="field"><label>手机号</label><input type="text" name="phone" value="{{ profile.phone }}"></div>
+      <div class="field"><label>邮箱</label><input type="email" name="email" value="{{ profile.email }}"></div>
+      <div class="field"><label>所在城市</label><input type="text" name="city" value="{{ profile.city }}"></div>
+      <div class="field"><label>目标岗位</label><input type="text" name="target_role" value="{{ profile.target_role }}"></div>
+      <div class="field"><label>期望薪资</label><input type="text" name="salary_expect" value="{{ profile.salary_expect }}"></div>
+      <div class="field"><label>到岗时间</label><input type="text" name="availability" value="{{ profile.availability }}"></div>
+      <div class="field"><label>学历</label><input type="text" name="education" value="{{ profile.education }}"></div>
+    </div>
+    <button class="btn" type="submit">保存个人档案</button>
+  </form>
+</div>
+
+{% elif tab == 'import' %}
+<div class="grid c2">
+  <div class="card">
+    <h2>简历导入解析</h2>
+    <p class="muted">支持 PDF / Word / 图片。文本层优先，扫描件走视觉模型；每条抽取结果保留原文出处，解析失败段落标记待补录，不静默丢弃。</p>
+    <form method="post" action="/profile/import" enctype="multipart/form-data">
+      <div class="field"><label>选择简历文件</label><input type="file" name="file" accept=".pdf,.docx,.png,.jpg,.jpeg,.webp" required></div>
+      <button class="btn" type="submit">上传并解析</button>
+    </form>
+    <div class="quote" style="margin-top:14px;">导入后的条目默认是「待确认」。只有你确认过的事实，才会被简历生成与招呼语引用。</div>
+  </div>
+  <div class="card">
+    <h2>当前台账状态</h2>
+    <div class="stat-list">
+      <div><b>{{ facts|length }}</b><span class="muted">事实总数</span></div>
+      <div><b>{{ confirmed_count }}</b><span class="muted">已确认</span></div>
+      <div><b>{{ facts|length - confirmed_count }}</b><span class="muted">待确认</span></div>
+    </div>
+    <div class="bar" style="margin:16px 0;"><i style="width:{% if facts %}{{ (confirmed_count * 100 / facts|length)|round(0, 'floor') }}{% else %}0{% endif %}%;"></i></div>
+    <a class="btn ghost" href="/profile?tab=facts">去确认事实 →</a>
+  </div>
+</div>
+
+{% elif tab == 'facts' %}
+<div class="card" style="margin-bottom:14px;">
+  <h2>手工补录一条事实</h2>
+  <form method="post" action="/profile/facts/new">
+    <div class="form-grid">
+      <div class="field"><label>模块</label>
+        <select name="module">
+          <option value="work">工作经历</option>
+          <option value="project">项目经历</option>
+          <option value="education">教育背景</option>
+          <option value="skill">技能证书</option>
+        </select>
+      </div>
+      <div class="field"><label>动作</label><input type="text" name="action" placeholder="如：重构"></div>
+      <div class="field"><label>对象</label><input type="text" name="object" placeholder="如：支付结算系统"></div>
+      <div class="field"><label>规模</label><input type="text" name="scale" placeholder="如：日均 200 万订单"></div>
+      <div class="field"><label>周期</label><input type="text" name="period" placeholder="如：6 个月"></div>
+      <div class="field"><label>结果</label><input type="text" name="result" placeholder="如：支付成功率提升 18%"></div>
+      <div class="field"><label>量化数字</label><input type="text" name="metric" placeholder="如：18%"></div>
+    </div>
+    <button class="btn ghost" type="submit">新增待确认事实</button>
+  </form>
+</div>
+
+<div class="card pad0">
+  <table>
+    <thead><tr><th>模块</th><th>事实</th><th>量化</th><th>出处</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for fact in facts %}
+      <tr>
+        <td><span class="tag">{{ fact.module }}</span></td>
+        <td>
+          <div>{{ fact.action }}{{ fact.object }}{% if fact.scale %} · {{ fact.scale }}{% endif %}</div>
+          <div class="muted">{{ fact.result }}{% if fact.period %} · {{ fact.period }}{% endif %}</div>
+        </td>
+        <td>{{ fact.metric or "-" }}</td>
+        <td class="muted">{{ fact.extraction }}</td>
+        <td>{% if fact.confirmed %}<span class="tag ok">已确认</span>{% else %}<span class="tag warn">待确认</span>{% endif %}</td>
+        <td>
+          {% if not fact.confirmed %}
+          <form class="inline" method="post" action="/profile/facts/{{ fact.id }}/confirm">
+            <button class="btn sm" type="submit">确认</button>
+          </form>
+          {% else %}<span class="muted">可被引用</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not facts %}<div class="empty">台账为空，先导入简历或手工补录一条事实。</div>{% endif %}
+</div>
+
+{% elif tab == 'capability' %}
+<div class="grid c2">
+  <div class="card">
+    <h2>生成能力盘点</h2>
+    <p class="muted">内置技术 / 运营 / 产品 / 设计 / 市场五套岗位能力模型。每个能力项必须关联事实条目，或显式标记缺失。</p>
+    <form method="post" action="/profile/capability">
+      <div class="field"><label>岗位大类</label>
+        <select name="role_class">
+          <option value="tech">技术</option>
+          <option value="ops">运营</option>
+          <option value="product">产品</option>
+          <option value="design">设计</option>
+          <option value="marketing">市场</option>
+        </select>
+      </div>
+      <button class="btn" type="submit">生成能力盘点</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>盘点结果{% if capability %} · {{ capability.role_class }}{% endif %}</h2>
+    {% if capability %}
+      {% for level in ['have', 'partial', 'missing'] %}
+      <div style="margin-bottom:12px;">
+        <div class="between"><span class="tag {% if level == 'have' %}ok{% elif level == 'partial' %}warn{% else %}bad{% endif %}">{{ level|level_label }}</span>
+          <span class="muted">{{ capability.items|selectattr('level', 'equalto', level)|list|length }} 项</span>
+        </div>
+        <div class="flex" style="margin-top:7px;">
+          {% for item in capability.items if item.level == level %}
+          <span class="tag" title="关联事实 {{ item.fact_ids|length }} 条">{{ item.name }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty">还没有盘点结果，先确认事实后生成。</div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

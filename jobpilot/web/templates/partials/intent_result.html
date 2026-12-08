@@ -1,0 +1,7 @@
+<div class="card">
+  <h2>路由结果</h2>
+  <p><strong>{{ decision.action }}</strong> · 置信度 {{ "%.2f"|format(decision.confidence) }}</p>
+  {% if decision.matched_keywords %}<p class="muted">命中：{{ decision.matched_keywords|join("、") }}</p>{% endif %}
+  {% if decision.clarify_question %}<p class="bad">{{ decision.clarify_question }}</p>{% endif %}
+  {% if decision.requires_approval %}<p class="bad">该动作需要人工确认后才会执行。</p>{% endif %}
+</div>

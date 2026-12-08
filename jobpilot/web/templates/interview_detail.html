@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block crumb %}<strong>面试闭环</strong> · 第 {{ session.round }} 轮{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if job %}{{ job.company }} · {{ job.title }}{% else %}面试场次{% endif %}</h1>
+    <div class="sub">第 {{ session.round }} 轮 · {{ session.difficulty }} / {{ session.interviewer_style }} · 状态 {{ session.status }}</div>
+  </div>
+  <div class="flex">
+    <a class="btn ghost" href="/interview">返回总览</a>
+    <form class="inline" method="post" action="/interview/{{ session.id }}/prep"><button class="btn ghost" type="submit">生成准备包</button></form>
+    <form class="inline" method="post" action="/interview/{{ session.id }}/grade"><button class="btn" type="submit">生成评分</button></form>
+    <form class="inline" method="post" action="/interview/{{ session.id }}/retro"><button class="btn ghost" type="submit">复盘并生成训练</button></form>
+  </div>
+</div>
+
+{% if prepped %}<div class="alert ok">准备包已生成：公司背景、要求复述、10–15 个可溯源问题与反问清单。</div>{% endif %}
+
+<div class="grid c2" style="margin-bottom:18px;">
+  <div class="card">
+    <h2>模拟面试</h2>
+    {% if turns %}
+    <div class="chat" style="margin-bottom:14px;">
+      {% for turn in turns %}
+        {% if turn.question %}<div class="bubble q"><span class="who">面试官 · 第 {{ turn.idx + 1 }} 问</span>{{ turn.question }}</div>{% endif %}
+        {% if turn.answer %}
+        <div class="bubble a"><span class="who">我</span>{{ turn.answer }}</div>
+          {% if turn.analysis.star_missing %}
+          <div class="muted">缺失要素：{{ turn.analysis.star_missing|join(', ') }}{% if turn.analysis.has_metrics %} · 已含量化{% endif %}</div>
+          {% endif %}
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="bubble q" style="margin-bottom:14px;"><span class="who">面试官 · 开场</span>请先做一个自我介绍，重点讲一个你最想让我们了解的项目。</div>
+    {% endif %}
+
+    {% if pending %}
+    <form method="post" action="/interview/{{ session.id }}/answer">
+      <div class="field"><label>你的回答（系统会先检查 STAR、量化与逻辑，再针对性追问）</label><textarea name="answer_text" rows="4" required></textarea></div>
+      <button class="btn" type="submit">提交回答并追问</button>
+    </form>
+    {% else %}
+    <div class="quote">当前没有待回答的问题。点击上方「生成评分」，或先补充准备包。</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>面试准备包</h2>
+    {% if prep %}
+      <h3>公司背景</h3>
+      <div class="muted">{{ prep.company_background or "暂无" }}</div>
+      <h3 style="margin-top:14px;">岗位要求复述</h3>
+      <ul class="muted" style="padding-left:18px;">{% for item in prep.requirement_repeat %}<li>{{ item }}</li>{% endfor %}</ul>
+      <h3 style="margin-top:14px;">可能的问题（{{ prep.questions|length }}）</h3>
+      <ol class="muted" style="padding-left:20px;">
+        {% for question in prep.questions %}
+        <li>{{ question.text }}{% if question.jd_ref %} <span class="tag">{{ question.jd_ref }}</span>{% endif %}</li>
+        {% endfor %}
+      </ol>
+      <h3 style="margin-top:14px;">反问清单</h3>
+      <ul class="muted" style="padding-left:18px;">{% for item in prep.questions_to_ask %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% else %}
+      <div class="empty">还没有准备包，点击「生成准备包」。</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid c2">
+  <div class="card">
+    <div class="between"><h2 style="margin:0;">面试评分</h2>{% if report %}<div class="score">{{ report.total }}<small> / 100</small></div>{% endif %}</div>
+    {% if report %}
+      <div style="margin-top:10px;">
+        {% for dim in report.dimensions %}
+        <div class="dim">
+          <div class="between"><strong>{{ dim.name }}</strong><span class="muted">{{ dim.score|round(1) }} / {{ dim.max_score|round(0) }}</span></div>
+          <div class="bar" style="margin:6px 0;"><i style="width:{{ (dim.score / dim.max_score * 100)|round(0) }}%;"></i></div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if report.weaknesses %}<div style="margin-top:10px;">{% for item in report.weaknesses %}<span class="tag bad">{{ item }}</span> {% endfor %}</div>{% endif %}
+      <div class="quote">总分由程序汇总，模型只提供分项证据与点评。</div>
+    {% else %}
+      <div class="empty">还没有评分，完成至少一轮回答后点击「生成评分」。</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>真实面试复盘</h2>
+    {% if retro %}
+      <div class="flex">{% for item in retro.weaknesses %}<span class="tag bad">{{ item }}</span> {% endfor %}</div>
+      <div class="quote">复盘会产出可执行弱项清单，并自动落成训练任务。</div>
+    {% else %}
+      <div class="empty">还没有复盘记录，点击「复盘并生成训练」。</div>
+    {% endif %}
+    <h3 style="margin-top:14px;">训练任务</h3>
+    <table>
+      <tbody>
+        {% for task in training %}
+        <tr>
+          <td>{{ task.title }}<div class="muted">{{ task.detail }}</div></td>
+          <td class="muted">{{ task.due_date }}</td>
+          <td>{% if task.done %}<span class="tag ok">已完成</span>{% else %}<span class="tag warn">进行中</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if not training %}<div class="empty">暂无训练任务。</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

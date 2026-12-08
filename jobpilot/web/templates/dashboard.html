@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block crumb %}<strong>今日工作台</strong> · {{ nav.today }} {{ nav.weekday }}{% endblock %}
+{% block content %}
+<style>
+  .head-greet { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:22px; }
+  .head-greet h1 { font-size:24px; margin:0 0 6px; }
+  .head-greet .sub { color:var(--muted); font-size:13.5px; line-height:1.7; }
+  .head-greet .sub b { color:var(--ink); }
+  .dash-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px; }
+  .dkpi { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 17px; box-shadow:var(--shadow); }
+  .dkpi .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .dkpi .lab { font-size:12.5px; color:var(--muted); }
+  .dkpi .ico { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; }
+  .dkpi .ico svg { width:15px; height:15px; fill:none; stroke-width:1.9; }
+  .dkpi .v { font-size:26px; font-weight:700; letter-spacing:-.6px; line-height:1.1; }
+  .dkpi .v small { font-size:12px; color:var(--muted); font-weight:500; }
+  .dkpi .foot { font-size:11.5px; color:var(--muted); margin-top:7px; }
+  .dash-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:18px; margin-bottom:18px; }
+  .funnel-row { margin-bottom:13px; }
+  .funnel-row .lab { display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px; }
+  .funnel-row .lab b { font-weight:600; }
+  .funnel-row .lab span { color:var(--muted); font-size:11.5px; }
+  .funnel-row .bar > i { background:linear-gradient(90deg,#6366f1,#818cf8); }
+  .funnel-row:nth-child(2) .bar > i { background:linear-gradient(90deg,#0ea5e9,#38bdf8); }
+  .funnel-row:nth-child(3) .bar > i { background:linear-gradient(90deg,#f59e0b,#fbbf24); }
+  .funnel-row:nth-child(4) .bar > i { background:linear-gradient(90deg,#10b981,#34d399); }
+  .task-row { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px dashed #eef1f5; }
+  .task-row:last-child { border-bottom:none; }
+  .task-row .t { font-size:13px; line-height:1.5; }
+  .task-row .m { font-size:11.5px; color:var(--muted); margin-top:2px; }
+  .task-row .pill { margin-left:auto; flex:0 0 auto; }
+  .mod-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:18px; }
+  .mod-grid .module-card { padding:14px 16px; }
+  .mod-grid .num { font-size:20px; }
+  .track-pill { background:#eef0ff; color:#4f46e5; }
+  .track-pill.vol { background:#e7f6f0; color:#059669; }
+  @media (max-width:1080px) { .dash-kpis { grid-template-columns:repeat(2,1fr); } .dash-grid { grid-template-columns:1fr; } }
+</style>
+
+<div class="head-greet">
+  <div>
+    <h1>早上好，{{ nav.profile_name or "求职者" }}</h1>
+    <div class="sub">
+      今天是 {{ nav.today }} {{ nav.weekday }}。你有 <b>{{ tasks|length }}</b> 个待办，
+      精投待确认 <b>{{ nav.premium_pending }}</b> 个，海投队列 <b>{{ nav.queue_pending }}</b> 个。
+    </div>
+  </div>
+  <div class="flex">
+    <a class="btn ghost" href="/ops">查看周报</a>
+    <a class="btn" href="/premium">开始一次精投</a>
+  </div>
+</div>
+
+{% if not nav.profile_ready %}
+<div class="alert info">还没有完成建档。先补个人档案并确认事实台账，后续简历与招呼语才能引用。 <a href="/profile?tab=profile">去建档 →</a></div>
+{% endif %}
+
+<div class="dash-kpis">
+  <div class="dkpi">
+    <div class="top"><span class="lab">待确认精投</span><span class="ico" style="background:#fef3c7"><svg viewBox="0 0 24 24" stroke="#b45309"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div>
+    <div class="v">{{ nav.premium_pending }}</div>
+    <div class="foot">精投链路 · 今日已投 {{ nav.sent_today }}/{{ nav.daily_cap }}</div>
+  </div>
+  <div class="dkpi">
+    <div class="top"><span class="lab">本周投递</span><span class="ico" style="background:#eef0ff"><svg viewBox="0 0 24 24" stroke="#4f46e5"><path d="M3 11l18-7-7 18-2.5-7.5z"/></svg></span></div>
+    <div class="v">{{ weekly.premium.applied + weekly.volume.applied }}</div>
+    <div class="foot">精投 {{ weekly.premium.applied }} · 海投 {{ weekly.volume.applied }}</div>
+  </div>
+  <div class="dkpi">
+    <div class="top"><span class="lab">本周回复</span><span class="ico" style="background:#e7f6f0"><svg viewBox="0 0 24 24" stroke="#059669"><path d="M4 5h16v11H8l-4 4z"/></svg></span></div>
+    <div class="v">{{ weekly.premium.replied + weekly.volume.replied }}</div>
+    <div class="foot">精投 {{ weekly.premium.replied }} · 海投 {{ weekly.volume.replied }}</div>
+  </div>
+  <div class="dkpi">
+    <div class="top"><span class="lab">面试中</span><span class="ico" style="background:#f4f0ff"><svg viewBox="0 0 24 24" stroke="#7c3aed"><path d="M5 4h14v12H9l-4 4z"/><path d="M9 8h6M9 11h4"/></svg></span></div>
+    <div class="v">{{ nav.interview_active }}</div>
+    <div class="foot">面试闭环 · <a href="/interview">去准备 →</a></div>
+  </div>
+</div>
+
+<div class="dash-grid">
+  <section class="card">
+    <div class="between" style="margin-bottom:14px;">
+      <div><h2 style="margin:0;">招聘漏斗</h2><div class="muted">本周精投 + 海投合并口径</div></div>
+      <a class="muted" href="/ops">运营复盘 →</a>
+    </div>
+    <div class="funnel-row"><div class="lab"><b>已投递</b><span>{{ funnel.applied }} · 100%</span></div><div class="bar"><i style="width:{% if funnel.applied %}100{% else %}0{% endif %}%"></i></div></div>
+    <div class="funnel-row"><div class="lab"><b>已回复</b><span>{{ funnel.replied }} · {{ funnel.pct.replied }}%</span></div><div class="bar"><i style="width:{{ funnel.pct.replied }}%"></i></div></div>
+    <div class="funnel-row"><div class="lab"><b>面试</b><span>{{ funnel.interview }} · {{ funnel.pct.interview }}%</span></div><div class="bar"><i style="width:{{ funnel.pct.interview }}%"></i></div></div>
+    <div class="funnel-row"><div class="lab"><b>Offer</b><span>{{ funnel.offer }} · {{ funnel.pct.offer }}%</span></div><div class="bar"><i style="width:{{ funnel.pct.offer }}%"></i></div></div>
+    <div class="stat-list" style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);">
+      <div><b>{{ weekly.resume_edits }}</b><span class="muted">本周简历版本</span></div>
+      <div><b>{{ job_count }}</b><span class="muted">岗位总数</span></div>
+      <div><b class="{% if reconcile.ok %}ok{% else %}bad{% endif %}">{% if reconcile.ok %}0 差异{% else %}{{ reconcile.diff }}{% endif %}</b><span class="muted">看板对账</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="between" style="margin-bottom:8px;">
+      <div><h2 style="margin:0;">今日任务</h2><div class="muted">待确认投递 / 改简历 / 面试准备 / 复盘</div></div>
+      <span class="tag">{{ tasks|length }} 项</span>
+    </div>
+    {% if tasks %}
+      {% for task in tasks %}
+      <div class="task-row">
+        <div>
+          <div class="t">
+            {% if task.source_type == 'interview' %}<a href="/interview/{{ task.source_id }}">{{ task.title }}</a>
+            {% elif task.source_type == 'proposal' %}<a href="/monitor">{{ task.title }}</a>
+            {% elif task.source_type == 'job' %}<a href="/jobs">{{ task.title }}</a>
+            {% else %}{{ task.title }}{% endif %}
+          </div>
+          <div class="m">{{ task.source_type }} · {{ task.source_id[:10] }}</div>
+        </div>
+        <span class="pill tag {% if task.kind == 'send' %}warn{% elif task.kind == 'interview_prep' %}purple{% elif task.kind == 'confirm_reply' %}bad{% endif %}">
+          {% if task.kind == 'send' %}待确认投递{% elif task.kind == 'tailor' %}待改简历{% elif task.kind == 'confirm_reply' %}待确认回复{% elif task.kind == 'interview_prep' %}面试准备{% elif task.kind == 'training' %}训练任务{% else %}{{ task.kind }}{% endif %}
+        </span>
+      </div>
+      {% endfor %}
+    {% else %}<div class="empty">今天没有待办，去精投或海投看看。</div>{% endif %}
+  </section>
+</div>
+
+<h2 style="font-size:15px;margin:0 0 12px;">模块入口</h2>
+<div class="mod-grid">
+  <a class="module-card" href="/profile">
+    <div class="num">{{ nav.fact_confirmed }}<span class="muted" style="font-size:13px;">/{{ nav.fact_total }}</span></div>
+    <div class="name">建档 · 事实台账</div>
+    <div class="muted">档案 / 导入 / 能力盘点，已确认事实才可引用</div>
+  </a>
+  <a class="module-card" href="/studio">
+    <div class="num">{{ studio_count }}</div>
+    <div class="name">简历工坊</div>
+    <div class="muted">6 套模板 · A4 实时预览 · 导出 PDF</div>
+  </a>
+  <a class="module-card" href="/premium">
+    <div class="num">{{ premium_count }}</div>
+    <div class="name">精投链路</div>
+    <div class="muted">JD → 评分 → 定制简历 → 确认投递</div>
+  </a>
+  <a class="module-card" href="/volume">
+    <div class="num">{{ volume_count }}</div>
+    <div class="name">海投链路</div>
+    <div class="muted">采集 → 筛选 → 通用简历 → 缓慢批量投递</div>
+  </a>
+  <a class="module-card" href="/interview">
+    <div class="num">{{ interview_count }}</div>
+    <div class="name">面试闭环</div>
+    <div class="muted">准备包 / 追问 / 评分 / 复盘训练</div>
+  </a>
+  <a class="module-card" href="/ops">
+    <div class="num">{{ version_count }}</div>
+    <div class="name">简历版本与运营</div>
+    <div class="muted">周报、对账、谈薪与 Offer 对比</div>
+  </a>
+</div>
+
+<section class="card pad0">
+  <div style="padding:16px 20px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+    <div><h2 style="margin:0;">最近岗位</h2><div class="muted">按创建时间排序</div></div>
+    <a class="muted" href="/jobs">全部岗位 →</a>
+  </div>
+  {% if recent %}
+  <table>
+    <tbody>
+      {% for job in recent %}
+      <tr>
+        <td>
+          <div style="font-weight:600;font-size:13px;">{{ job.company }} · {{ job.title }}</div>
+          <div class="muted">{{ job.city or "城市未知" }}{% if job.salary %} · {{ job.salary }}{% endif %}</div>
+        </td>
+        <td><span class="tag track-pill {% if job.track == 'volume' %}vol{% endif %}">{{ job.track|track_label }}</span></td>
+        <td><span class="tag {% if job.status in ('offer','interviewing','replied') %}ok{% elif job.status in ('rejected','error') %}bad{% endif %}">{{ job.status|status_label }}</span></td>
+        <td style="text-align:right;font-weight:600;color:{% if job.score and job.score >= 80 %}#059669{% elif job.score and job.score >= 70 %}#b45309{% else %}#9ca3af{% endif %};">{{ job.score or "-" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div class="empty">还没有岗位，先从海投采集或精投上传 JD 开始。</div>{% endif %}
+</section>
+{% endblock %}

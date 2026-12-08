@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobPilot · 求职全流程陪跑</title>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <style>
+    :root {
+      --bg:#f5f6f8; --card:#ffffff; --ink:#111827; --muted:#6b7280; --line:#e8eaef;
+      --accent:#4f46e5; --accent-2:#4338ca; --soft:#eef0ff;
+      --ok:#059669; --warn:#b45309; --bad:#dc2626; --purple:#7c3aed;
+      --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.05);
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif; background:var(--bg); color:var(--ink); font-size:14px; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .app { display:flex; min-height:100vh; }
+    .sidebar { width:232px; flex:0 0 232px; background:#fff; border-right:1px solid var(--line); display:flex; flex-direction:column; position:sticky; top:0; height:100vh; }
+    .brand { padding:20px 16px 16px; display:flex; align-items:center; gap:10px; }
+    .brand .mark { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,#6366f1,#4338ca); color:#fff; display:grid; place-items:center; font-weight:700; font-size:13px; letter-spacing:.3px; flex:0 0 34px; }
+    .brand .name { font-size:16px; font-weight:700; letter-spacing:-.2px; line-height:1.2; }
+    .brand .name span { display:block; font-size:10.5px; font-weight:400; color:var(--muted); margin-top:2px; letter-spacing:0; }
+    .side-nav { overflow-y:auto; padding:0 10px 16px; }
+    .nav-group { font-size:10px; font-weight:600; color:#9ca3af; letter-spacing:.8px; padding:16px 10px 6px; text-transform:uppercase; }
+    .nav-item { display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:9px; color:#4b5563; font-size:13.5px; margin-bottom:2px; }
+    .nav-item svg.ni { width:16px; height:16px; flex:0 0 16px; stroke:#9aa3b2; fill:none; stroke-width:1.8; }
+    .nav-item:hover { background:#f7f8fa; text-decoration:none; color:var(--ink); }
+    .nav-item.active { background:var(--soft); color:var(--accent); font-weight:600; }
+    .nav-item.active svg.ni { stroke:var(--accent); }
+    .nav-item .badge { margin-left:auto; font-size:10.5px; background:#f3f4f6; color:#6b7280; padding:1px 7px; border-radius:999px; }
+    .nav-item.active .badge { background:#fff; color:var(--accent); }
+    .nav-item .badge.warn { background:#fef3c7; color:#b45309; }
+    .side-foot { margin-top:auto; padding:14px 16px; font-size:11px; line-height:1.7; color:var(--muted); border-top:1px solid var(--line); }
+    .side-foot .dot { color:var(--ok); font-weight:600; }
+    .shell { flex:1; min-width:0; display:flex; flex-direction:column; }
+    .topbar { height:62px; background:rgba(255,255,255,.86); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; padding:0 26px; position:sticky; top:0; z-index:5; }
+    .crumb { font-size:13px; color:var(--muted); }
+    .crumb strong { color:var(--ink); font-size:15px; letter-spacing:-.2px; }
+    .status { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .chip { font-size:11.5px; padding:4px 10px; border-radius:999px; background:#f3f4f6; color:#4b5563; border:1px solid transparent; }
+    .chip.ok { background:#e7f6f0; color:var(--ok); border-color:#c9ecdd; }
+    .chip.bad { background:#fdecec; color:var(--bad); border-color:#f6cfcf; }
+    .avatar { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#fbbf24,#f97316); color:#fff; display:grid; place-items:center; font-size:12px; font-weight:700; margin-left:2px; }
+    main { max-width:1240px; width:100%; margin:0 auto; padding:26px 28px 64px; }
+    h1 { font-size:24px; margin:0 0 6px; letter-spacing:-.4px; }
+    h2 { font-size:15px; margin:0 0 12px; letter-spacing:-.1px; }
+    h3 { font-size:13.5px; margin:0 0 8px; }
+    .page-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap; }
+    .page-head .sub { color:var(--muted); font-size:13px; margin-top:5px; }
+    .grid { display:grid; gap:16px; }
+    .grid.c2 { grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); }
+    .grid.c3 { grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+    .grid.c4 { grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; box-shadow:var(--shadow); }
+    .card.pad0 { padding:0; overflow:hidden; }
+    .card h2 { color:var(--ink); }
+    .kpi { font-size:28px; font-weight:700; color:var(--ink); line-height:1.15; letter-spacing:-.6px; }
+    .kpi small { font-size:12px; font-weight:500; color:var(--muted); }
+    .muted { color:var(--muted); font-size:12.5px; }
+    .flex { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .between { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    table { width:100%; border-collapse:collapse; background:#fff; }
+    th,td { padding:11px 14px; border-bottom:1px solid #f1f2f5; text-align:left; font-size:13px; vertical-align:top; }
+    th { background:#fafbfc; color:#9ca3af; font-weight:600; font-size:11px; letter-spacing:.5px; text-transform:uppercase; white-space:nowrap; }
+    tbody tr:hover { background:#fafbff; }
+    tr:last-child td { border-bottom:none; }
+    .tag { display:inline-block; padding:2px 9px; border-radius:999px; background:#f3f4f6; color:#4b5563; font-size:11px; font-weight:500; }
+    .tag.ok { background:#e7f6f0; color:var(--ok); }
+    .tag.warn { background:#fdf3e3; color:var(--warn); }
+    .tag.bad { background:#fdecec; color:var(--bad); }
+    .tag.purple { background:#f4f0ff; color:var(--purple); }
+    .ok { color:var(--ok); font-weight:600; }
+    .bad { color:var(--bad); font-weight:600; }
+    .btn { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:9px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; font-size:13px; font-weight:500; text-decoration:none; font-family:inherit; box-shadow:0 4px 10px rgba(79,70,229,.22); }
+    .btn:hover { background:var(--accent-2); text-decoration:none; color:#fff; }
+    .btn.ghost { background:#fff; color:#374151; border-color:var(--line); box-shadow:none; }
+    .btn.ghost:hover { background:#f9fafb; border-color:#c7d2fe; color:var(--accent); }
+    .btn.sm { padding:5px 10px; font-size:12px; border-radius:7px; box-shadow:none; }
+    .btn.bad { background:#fff; color:var(--bad); border-color:#f0c8c8; box-shadow:none; }
+    .btn.bad:hover { background:#fdecec; }
+    form.inline { display:inline; }
+    .field { margin-bottom:12px; }
+    .field label { display:block; font-size:12.5px; color:var(--muted); margin-bottom:5px; }
+    input[type=text],input[type=number],input[type=email],select,textarea {
+      width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:9px; font-size:13.5px; background:#fff; color:var(--ink); font-family:inherit;
+    }
+    textarea { min-height:88px; resize:vertical; }
+    input:focus,select:focus,textarea:focus { outline:none; border-color:#a5b4fc; box-shadow:0 0 0 3px #eef0ff; }
+    .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:0 16px; }
+    .tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:18px; flex-wrap:wrap; }
+    .tabs a { padding:9px 14px; border-radius:8px 8px 0 0; color:var(--muted); font-size:13.5px; border-bottom:2px solid transparent; }
+    .tabs a:hover { text-decoration:none; background:#fff; color:var(--accent); }
+    .tabs a.active { color:var(--accent); border-bottom-color:var(--accent); font-weight:600; background:#fff; }
+    .empty { padding:26px; text-align:center; color:var(--muted); }
+    .alert { border-radius:10px; padding:11px 14px; margin-bottom:14px; font-size:13px; }
+    .alert.ok { background:#e7f6f0; color:#0b5f49; border:1px solid #c9ecdd; }
+    .alert.err { background:#fdecec; color:#8f1d15; border:1px solid #f6cfcf; }
+    .alert.info { background:#eef2ff; color:#3730a3; border:1px solid #dfe3ff; }
+    .bar { height:8px; border-radius:999px; background:#eef1f6; overflow:hidden; }
+    .bar > i { display:block; height:100%; background:linear-gradient(90deg,#6366f1,#818cf8); border-radius:999px; }
+    .score { font-size:32px; font-weight:700; color:var(--accent); line-height:1; letter-spacing:-.6px; }
+    .score small { font-size:13px; color:var(--muted); font-weight:400; }
+    .dim { padding:10px 0; border-bottom:1px dashed var(--line); }
+    .dim:last-child { border-bottom:none; }
+    .quote { background:#f8fafc; border-left:3px solid #c7d2fe; padding:8px 12px; border-radius:0 8px 8px 0; font-size:12.5px; color:#475569; margin:6px 0; }
+    .chat { display:flex; flex-direction:column; gap:14px; }
+    .bubble { max-width:78%; padding:10px 14px; border-radius:12px; font-size:13.5px; line-height:1.6; }
+    .bubble.q { background:#f3f4f6; align-self:flex-start; border:1px solid #e5e7eb; }
+    .bubble.a { background:var(--accent); color:#fff; align-self:flex-end; }
+    .bubble .who { display:block; font-size:11px; opacity:.75; margin-bottom:3px; }
+    .section { margin-top:22px; }
+    .stat-list { display:flex; gap:24px; flex-wrap:wrap; }
+    .stat-list div { min-width:100px; }
+    .stat-list b { display:block; font-size:20px; color:var(--ink); letter-spacing:-.4px; }
+    .resume-preview { background:#fff; padding:32px; max-width:780px; margin:0 auto; font-family:"SimSun",serif; font-size:10.5pt; line-height:14pt; }
+    .resume-preview h1 { font-size:1.8em; color:var(--accent); margin:0 0 6px; }
+    .resume-preview h2 { font-size:1.2em; color:var(--accent); border-bottom:1px solid var(--line); padding-bottom:4px; margin:16px 0 8px; }
+    .resume-preview ul { padding-left:20px; margin:4px 0; }
+    .module-card { display:block; background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; color:var(--ink); box-shadow:var(--shadow); transition:border-color .15s, transform .15s; }
+    .module-card:hover { border-color:#c7d2fe; text-decoration:none; transform:translateY(-1px); }
+    .module-card .num { font-size:22px; font-weight:700; color:var(--ink); letter-spacing:-.5px; }
+    .module-card .name { font-weight:600; margin:2px 0 4px; }
+    @media (max-width:900px) {
+      .app { flex-direction:column; }
+      .sidebar { width:100%; height:auto; position:static; flex:0 0 auto; }
+      .side-nav { display:flex; overflow-x:auto; gap:4px; padding:0 10px 10px; }
+      .nav-group { display:none; }
+      .nav-item { white-space:nowrap; margin-bottom:0; }
+      .side-foot { display:none; }
+      .topbar { position:static; height:auto; padding:10px 16px; gap:8px; flex-wrap:wrap; }
+      main { padding:18px 14px 48px; }
+    }
+  </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15l3-4 3 3 4-6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c1-3.4 3.6-5 7-5s6 1.6 7 5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></symbol>
+  <symbol id="i-resume" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M3 12h5l2-6 4 12 2-6h5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M5 4h14v12H9l-4 4z"/><path d="M9 8h6M9 11h4"/></symbol>
+  <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14 6a4 4 0 00-5.5 5.5L4 16v4h4l4.5-4.5A4 4 0 1014 6z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 00-2-1.2L14.2 3h-4l-.4 2.6a7 7 0 00-2 1.2l-2.3-.9-2 3.4 2 1.5a7 7 0 000 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 002 1.2l.4 2.6h4l.4-2.6a7 7 0 002-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></symbol>
+</svg>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark">JP</div>
+      <div class="name">JobPilot<span>求职全流程陪跑 · 本机运行</span></div>
+    </div>
+    <nav class="side-nav">
+      <div class="nav-group">全局运营</div>
+      <a class="nav-item {% if active == 'dashboard' %}active{% endif %}" href="/"><svg class="ni"><use href="#i-home"/></svg>今日工作台</a>
+      <a class="nav-item {% if active == 'ops' %}active{% endif %}" href="/ops"><svg class="ni"><use href="#i-chart"/></svg>运营复盘</a>
+
+      <div class="nav-group">建档</div>
+      <a class="nav-item {% if active == 'profile' and tab == 'profile' %}active{% endif %}" href="/profile?tab=profile"><svg class="ni"><use href="#i-user"/></svg>个人档案</a>
+      <a class="nav-item {% if active == 'profile' and tab == 'import' %}active{% endif %}" href="/profile?tab=import"><svg class="ni"><use href="#i-file"/></svg>简历导入</a>
+      <a class="nav-item {% if active == 'profile' and tab == 'facts' %}active{% endif %}" href="/profile?tab=facts">
+        <svg class="ni"><use href="#i-file"/></svg>事实台账 <span class="badge">{{ nav.fact_confirmed }}/{{ nav.fact_total }}</span>
+      </a>
+      <a class="nav-item {% if active == 'profile' and tab == 'capability' %}active{% endif %}" href="/profile?tab=capability"><svg class="ni"><use href="#i-target"/></svg>能力盘点</a>
+
+      <div class="nav-group">简历工坊</div>
+      <a class="nav-item {% if active == 'studio' %}active{% endif %}" href="/studio"><svg class="ni"><use href="#i-resume"/></svg>我的简历 / 模板库</a>
+
+      <div class="nav-group">精投</div>
+      <a class="nav-item {% if active == 'premium' %}active{% endif %}" href="/premium">
+        <svg class="ni"><use href="#i-target"/></svg>上传 JD / 精投 <span class="badge">{{ nav.premium_pending }}</span>
+      </a>
+      <a class="nav-item {% if active == 'jobs' and track == 'premium' %}active{% endif %}" href="/jobs?track=premium"><svg class="ni"><use href="#i-list"/></svg>精投岗位库</a>
+
+      <div class="nav-group">海投</div>
+      <a class="nav-item {% if active == 'volume' %}active{% endif %}" href="/volume">
+        <svg class="ni"><use href="#i-queue"/></svg>批量采集 / 队列 <span class="badge {% if nav.queue_pending %}warn{% endif %}">{{ nav.queue_pending }}</span>
+      </a>
+      <a class="nav-item {% if active == 'monitor' %}active{% endif %}" href="/monitor"><svg class="ni"><use href="#i-chat"/></svg>回复监测</a>
+      <a class="nav-item {% if active == 'jobs' and track == 'volume' %}active{% endif %}" href="/jobs?track=volume"><svg class="ni"><use href="#i-list"/></svg>海投岗位库</a>
+
+      <div class="nav-group">面试闭环</div>
+      <a class="nav-item {% if active == 'interview' %}active{% endif %}" href="/interview">
+        <svg class="ni"><use href="#i-mic"/></svg>面试总览 <span class="badge">{{ nav.interview_active }}</span>
+      </a>
+
+      <div class="nav-group">工具</div>
+      <a class="nav-item {% if active == 'workbench' %}active{% endif %}" href="/workbench"><svg class="ni"><use href="#i-tool"/></svg>自由指令</a>
+      <a class="nav-item {% if active == 'settings' %}active{% endif %}" href="/settings"><svg class="ni"><use href="#i-gear"/></svg>设置</a>
+    </nav>
+    <div class="side-foot"><span class="dot">● 风控正常</span><br>数据不出本机 · 不做自动登录</div>
+  </aside>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="crumb">{% block crumb %}{% endblock %}</div>
+      <div class="status">
+        <span class="chip">模型 {{ nav.provider }}</span>
+        <span class="chip">今日投递 {{ nav.sent_today }}/{{ nav.daily_cap }}</span>
+        {% if nav.locked_until %}
+        <span class="chip bad">风控锁至 {{ nav.locked_until|datetime_label }}</span>
+        {% else %}
+        <span class="chip ok">风控正常</span>
+        {% endif %}
+        <span class="chip">{{ nav.today }} {{ nav.weekday }}</span>
+        <span class="avatar" title="{{ nav.profile_name or '未建档' }}">{{ (nav.profile_name or '我')[:1] }}</span>
+      </div>
+    </header>
+    <main>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+</body>
+</html>

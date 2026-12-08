@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobPilot · 前端方案对比</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Microsoft YaHei","PingFang SC",sans-serif;background:#0d1117;color:#e6edf3}
+  header{padding:22px 28px 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  h1{font-size:20px;margin:0}
+  .sub{color:#8b949e;font-size:13px;margin-top:6px}
+  .tabs{display:flex;gap:8px;padding:0 28px;flex-wrap:wrap}
+  .tabs button{background:#161b22;color:#c9d1d9;border:1px solid #30363d;border-radius:999px;padding:8px 16px;font-size:13px;cursor:pointer}
+  .tabs button.active{background:#e6edf3;color:#0d1117;border-color:#e6edf3;font-weight:600}
+  .frame-wrap{padding:16px 28px 28px}
+  iframe{width:100%;height:calc(100vh - 190px);min-height:560px;border:1px solid #30363d;border-radius:14px;background:#fff}
+  .meta{display:flex;gap:18px;padding:0 28px 8px;color:#8b949e;font-size:12.5px;flex-wrap:wrap}
+  .meta b{color:#e6edf3}
+  @media(max-width:720px){header,.tabs,.frame-wrap,.meta{padding-left:14px;padding-right:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>JobPilot 前端方向对比</h1>
+    <div class="sub">同一份业务数据，三种设计方法论。切换标签直接看，选定后我按该方向重做全部页面。</div>
+  </div>
+  <div class="sub">当前服务：127.0.0.1:8020</div>
+</header>
+<div class="tabs">
+  <button class="active" data-src="v1-flightdeck.html">V1 · 飞行签派（frontend-design）</button>
+  <button data-src="v2-workbench.html">V2 · 高保真工作台（hi-fi-design）</button>
+  <button data-src="v3-pipeline.html">V3 · 交互流程看板（interactive-prototype）</button>
+</div>
+<div class="meta" id="meta"><b>V1</b> 有主张的视觉方向：航图网格、飞行进程单、信号色；适合想要“专业驾驶舱”质感。</div>
+<div class="frame-wrap"><iframe id="stage" src="v1-flightdeck.html" title="方案预览"></iframe></div>
+<script>
+  const NOTES = {
+    'v1-flightdeck.html': '<b>V1</b> 有主张的视觉方向：航图网格、飞行进程单、信号色；适合想要“专业驾驶舱”质感。',
+    'v2-workbench.html': '<b>V2</b> 高保真产品界面：白色卡片、清晰层级、克制阴影；最稳妥，接近成熟 SaaS 工作台。',
+    'v3-pipeline.html': '<b>V3</b> 可交互原型：看板拖拽式推进、搜索过滤、本地持久化；最能体现“流程在跑”。'
+  };
+  const stage = document.getElementById('stage');
+  document.querySelectorAll('.tabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b === btn));
+      stage.src = btn.dataset.src;
+      document.getElementById('meta').innerHTML = NOTES[btn.dataset.src] || '';
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block crumb %}<strong>自由指令</strong> · 语义路由与人工确认{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>自由指令</h1>
+    <div class="sub">示例：「把这家改成精投」「帮我投递这批」「准备一下面试」。未知意图会先追问，不猜测执行。</div>
+  </div>
+</div>
+<div class="card">
+  <form method="post" action="/workbench" hx-post="/workbench" hx-target="#result" hx-swap="innerHTML">
+    <div class="field"><label>输入你的指令</label><input type="text" name="text" placeholder="例如：帮我投递这批" autofocus></div>
+    <button class="btn" type="submit">执行</button>
+  </form>
+</div>
+<div id="result" style="margin-top:18px;"></div>
+{% endblock %}

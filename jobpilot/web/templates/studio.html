@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block crumb %}<strong>简历工坊</strong> · 我的简历 / 模板库{% endblock %}
+{% block content %}
+<style>
+  .studio-hero { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; flex-wrap:wrap; margin-bottom:30px; }
+  .studio-hero .eyebrow { font-size:11px; font-weight:700; letter-spacing:1.4px; color:#9ca3af; text-transform:uppercase; margin-bottom:8px; }
+  .studio-hero h1 { font-size:28px; margin:0 0 8px; }
+  .studio-hero p { margin:0; color:#6b7280; font-size:13.5px; line-height:1.7; max-width:640px; }
+  .hero-side { display:flex; align-items:center; gap:10px; }
+  .count-pill { font-size:12px; color:#4b5563; background:#fff; border:1px solid var(--line); border-radius:999px; padding:7px 14px; }
+  .sec { margin-bottom:36px; }
+  .sec-head { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; margin-bottom:16px; flex-wrap:wrap; }
+  .sec-head h2 { font-size:17px; margin:0; letter-spacing:-.2px; }
+  .sec-head .desc { font-size:12.5px; color:var(--muted); margin-top:4px; }
+  .doc-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(248px,1fr)); gap:20px; }
+  .doc-card { background:#fff; border:1px solid var(--line); border-radius:18px; overflow:hidden; display:flex; flex-direction:column;
+    transition:transform .18s, box-shadow .18s, border-color .18s; }
+  .doc-card:hover { transform:translateY(-2px); border-color:#d6dcf0; box-shadow:0 14px 34px rgba(15,23,42,.09); }
+  .doc-thumb { display:flex; justify-content:center; padding:20px 24px 16px; background:linear-gradient(180deg,#f6f8fb,#eef2f7); border-bottom:1px solid var(--line); }
+  .page-mini { width:100%; max-width:186px; aspect-ratio:210/297; background:#fff; border-radius:4px; box-shadow:0 8px 20px rgba(15,23,42,.14);
+    padding:16px 14px; overflow:hidden; }
+  .page-mini.dark { background:#111827; }
+  .page-mini .pm-name { height:8px; width:48%; border-radius:3px; background:var(--a); margin-bottom:5px; }
+  .page-mini .pm-role { height:5px; width:64%; border-radius:2px; background:#cbd5e1; margin-bottom:5px; }
+  .page-mini .pm-meta { height:3px; width:84%; border-radius:2px; background:#e2e8f0; margin-bottom:10px; }
+  .page-mini .pm-sec { height:5px; width:30%; border-radius:2px; background:var(--a); margin:8px 0 5px; opacity:.92; }
+  .page-mini .pm-line { height:3px; border-radius:2px; background:#e2e8f0; margin-bottom:4px; }
+  .page-mini .pm-line.s { width:72%; }
+  .page-mini.dark .pm-role, .page-mini.dark .pm-meta, .page-mini.dark .pm-line { background:#374151; }
+  .page-mini.center { padding-top:24px; }
+  .page-mini.center .pm-name, .page-mini.center .pm-role, .page-mini.center .pm-meta { margin-left:auto; margin-right:auto; }
+  .doc-body { padding:14px 16px 16px; display:flex; flex-direction:column; gap:9px; flex:1; }
+  .doc-title { font-weight:650; font-size:14.5px; line-height:1.35; }
+  .doc-meta { display:flex; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--muted); }
+  .progress { height:5px; border-radius:999px; background:#eef1f6; overflow:hidden; }
+  .progress i { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#6366f1,#818cf8); }
+  .doc-actions { display:flex; gap:6px; margin-top:auto; padding-top:2px; }
+  .tpl-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:20px; }
+  .tpl-card { background:#fff; border:1px solid var(--line); border-radius:18px; overflow:hidden; display:flex; flex-direction:column;
+    transition:transform .18s, box-shadow .18s, border-color .18s; }
+  .tpl-card:hover { transform:translateY(-2px); border-color:#d6dcf0; box-shadow:0 14px 34px rgba(15,23,42,.09); }
+  .tpl-preview { display:flex; justify-content:center; padding:20px 24px; background:linear-gradient(180deg,#f6f8fb,#eef2f7); border-bottom:1px solid var(--line); }
+  .tpl-preview .page-mini { max-width:170px; }
+  .tpl-info { padding:14px 16px 16px; display:flex; flex-direction:column; gap:8px; flex:1; }
+  .tpl-name-row { display:flex; align-items:center; gap:8px; }
+  .tpl-name { font-weight:650; font-size:14.5px; }
+  .tpl-tag { font-size:10.5px; padding:1px 8px; border-radius:999px; background:#f3f4f6; color:#6b7280; }
+  .tpl-tag.pick { background:#eef0ff; color:var(--accent); }
+  .tpl-desc { font-size:12px; color:var(--muted); line-height:1.6; min-height:38px; }
+  .tpl-card form { margin-top:auto; }
+  .tpl-card .btn { width:100%; justify-content:center; }
+  .empty-state { padding:44px 30px; text-align:center; color:var(--muted); border:1px dashed #d8dee9; border-radius:18px; background:#fff; }
+  .empty-state b { display:block; font-size:15px; color:var(--ink); margin-bottom:6px; }
+</style>
+
+<div class="studio-hero">
+  <div>
+    <div class="eyebrow">Resume Studio</div>
+    <h1>简历工坊</h1>
+    <p>挑一套模板，像填表一样把经历变成一份可直接投递的 A4 简历。母版随时可改，投递时按岗位另存版本，不覆盖原稿。</p>
+  </div>
+  <div class="hero-side">
+    <span class="count-pill">我的简历 {{ docs|length }} 份</span>
+    <a class="btn" href="#templates">＋ 新建简历</a>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sec-head">
+    <div>
+      <h2>我的简历</h2>
+      <div class="desc">点击卡片进入编辑器，左侧挑模块、中间看 A4 预览、右侧直接编辑。</div>
+    </div>
+    {% if docs %}<a class="muted" href="#templates">从模板新建 →</a>{% endif %}
+  </div>
+
+  {% if docs %}
+  <div class="doc-grid">
+    {% for doc in docs %}
+    <div class="doc-card">
+      <a class="doc-thumb" href="/studio/{{ doc.id }}" title="打开编辑器">
+        <div class="page-mini {% if doc.dark %}dark{% endif %} {% if doc.layout == 'center' %}center{% endif %}" style="--a:{{ doc.accent }};">
+          <div class="pm-name"></div>
+          <div class="pm-role"></div>
+          <div class="pm-meta"></div>
+          <div class="pm-sec"></div>
+          <div class="pm-line"></div>
+          <div class="pm-line s"></div>
+          <div class="pm-line"></div>
+          <div class="pm-sec"></div>
+          <div class="pm-line"></div>
+          <div class="pm-line s"></div>
+          <div class="pm-line"></div>
+        </div>
+      </a>
+      <div class="doc-body">
+        <div class="doc-title">{{ doc.title }}</div>
+        <div class="doc-meta"><span>{{ doc.template_name }}</span><span>{{ doc.updated_at|datetime_label }}</span></div>
+        <div class="progress"><i style="width:{{ (doc.filled / doc.total * 100)|round(0)|int if doc.total else 0 }}%;"></i></div>
+        <div class="doc-meta"><span>已填 {{ doc.filled }}/{{ doc.total }} 个模块</span><span>点击继续编辑</span></div>
+        <div class="doc-actions">
+          <a class="btn sm" href="/studio/{{ doc.id }}">编辑</a>
+          <form class="inline" method="post" action="/studio/{{ doc.id }}/duplicate"><button class="btn sm ghost" type="submit">复制</button></form>
+          <form class="inline" method="post" action="/studio/{{ doc.id }}/delete" onsubmit="return confirm('删除这份简历？该操作不可恢复。');"><button class="btn sm bad" type="submit">删除</button></form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <b>还没有简历</b>
+    <div>从下面的模板库挑一套开始，所有内容都可以之后随时修改。</div>
+    <div style="margin-top:14px;"><a class="btn" href="#templates">去挑模板</a></div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="sec" id="templates">
+  <div class="sec-head">
+    <div>
+      <h2>模板库</h2>
+      <div class="desc">6 套排版样式，选中即用；主题色、字体、字号与间距都能在编辑器里继续微调。</div>
+    </div>
+  </div>
+
+  <div class="tpl-grid">
+    {% for preset in presets %}
+    <div class="tpl-card">
+      <div class="tpl-preview">
+        <div class="page-mini {% if preset.dark %}dark{% endif %} {% if preset.layout == 'center' %}center{% endif %}" style="--a:{{ preset.accent }};">
+          <div class="pm-name"></div>
+          <div class="pm-role"></div>
+          <div class="pm-meta"></div>
+          <div class="pm-sec"></div>
+          <div class="pm-line"></div>
+          <div class="pm-line s"></div>
+          <div class="pm-line"></div>
+          <div class="pm-sec"></div>
+          <div class="pm-line"></div>
+          <div class="pm-line s"></div>
+          <div class="pm-line"></div>
+        </div>
+      </div>
+      <div class="tpl-info">
+        <div class="tpl-name-row">
+          <span class="tpl-name">{{ preset.name }}</span>
+          {% if preset.id == 'classic' %}<span class="tpl-tag pick">推荐</span>{% endif %}
+          <span class="tpl-tag">{% if preset.layout == 'center' %}居中页眉{% else %}居左页眉{% endif %}</span>
+        </div>
+        <div class="tpl-desc">{{ preset.desc }}</div>
+        <form method="post" action="/studio/new">
+          <input type="hidden" name="template_id" value="{{ preset.id }}">
+          <input type="hidden" name="title" value="{{ preset.name }}简历">
+          <button class="btn" type="submit">使用此模板</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

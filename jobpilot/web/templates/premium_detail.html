@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block crumb %}<strong>精投</strong> · {{ job.company }} · {{ job.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ job.company }} · {{ job.title }}</h1>
+    <div class="sub">{{ job.city or "城市未知" }} · {{ job.salary_raw or "薪资未知" }} · 来源 {{ job.track|track_label }}</div>
+  </div>
+  <div class="flex">
+    <a class="btn ghost" href="/premium">返回精投列表</a>
+  </div>
+</div>
+
+{% if injection %}<div class="alert err">JD 中检测到疑似提示词注入，已按不可信数据处理，不会进入指令区。</div>{% endif %}
+{% if error == 'score' %}<div class="alert err">评分失败，请检查模型配置或事实台账；事件已记录。</div>{% endif %}
+{% if error == 'tailor' %}<div class="alert err">定制简历失败：请确认已有已确认事实，或换一个模板重试；事件已记录。</div>{% endif %}
+{% if error == 'greeting' %}<div class="alert err">招呼语生成失败，事件已记录。</div>{% endif %}
+{% if error == 'greeting_empty' %}<div class="alert err">招呼语不能为空，请填写后再确认。</div>{% endif %}
+{% if error == 'approve' %}<div class="alert err">确认投递失败：当前状态不允许迁移，已记录事件。</div>{% endif %}
+{% if greeting == 'generated' %}<div class="alert info">已生成招呼语原稿，请按下方质检建议修改后点击「保存并确认」。</div>{% endif %}
+{% if greeting == 'confirmed' %}<div class="alert ok">招呼语已人工确认，后续发送只使用该版本。</div>{% endif %}
+
+<div class="grid c2" style="margin-bottom:18px;">
+  <div class="card">
+    <div class="between">
+      <h2 style="margin:0;">匹配评分</h2>
+      {% if trace %}<div class="score">{{ trace.total }}<small> / 100</small></div>{% endif %}
+    </div>
+    {% if trace %}
+      <div style="margin-top:12px;">
+        {% for dim in trace.dimensions %}
+        <div class="dim">
+          <div class="between"><strong>{{ dim.name|dimension_label }}</strong><span class="muted">{{ dim.score|round(1) }} / {{ dim.max_score|round(0) }}</span></div>
+          <div class="bar" style="margin:6px 0;"><i style="width:{{ (dim.score / dim.max_score * 100)|round(0) }}%;"></i></div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if trace.caps %}
+      <div style="margin-top:12px;">
+        {% for cap in trace.caps %}<span class="tag bad">{{ cap.reason }} · 封顶 {{ cap.cap_value }}</span>{% endfor %}
+      </div>
+      {% endif %}
+      <div class="quote">总分由程序求和并施加封顶；模型只提供分项证据，不返回总分。</div>
+    {% else %}
+      <div class="empty">还没有评分，点击右侧「重新评分」。</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>动作</h2>
+    <div class="flex" style="margin-bottom:14px;">
+      <form class="inline" method="post" action="/premium/{{ job.id }}/score"><button class="btn ghost" type="submit">重新评分</button></form>
+      <form class="inline" method="post" action="/premium/{{ job.id }}/greeting"><button class="btn ghost" type="submit">生成招呼语</button></form>
+      <form class="inline" method="post" action="/premium/{{ job.id }}/approve"><button class="btn" type="submit">确认投递</button></form>
+    </div>
+    <h3>定制新简历</h3>
+    <form method="post" action="/premium/{{ job.id }}/tailor">
+      <div class="field"><label>模板</label>
+        <select name="template_id">
+          <option value="classic-single">经典单栏</option>
+          <option value="modern-two">现代双栏</option>
+          <option value="fresh-grad">应届单页</option>
+        </select>
+      </div>
+      <button class="btn" type="submit">按此 JD 生成新版本</button>
+    </form>
+    <div class="quote">每岗一份新版本，不覆盖历史；导出 PDF 与版本绑定。</div>
+    <div class="section">
+      <h3>JD 摘要</h3>
+      <div class="muted">{{ job.jd_text[:260] }}{% if job.jd_text|length > 260 %}…{% endif %}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:18px;">
+  <div class="between">
+    <h2 style="margin:0;">招呼语 · 生成 → 质检 → 人工确认</h2>
+    {% if draft %}
+      {% if draft.reviewed %}<span class="tag ok">已确认</span>{% else %}<span class="tag warn">待人工确认</span>{% endif %}
+    {% else %}
+      <span class="tag">未生成</span>
+    {% endif %}
+  </div>
+  {% if draft %}
+  <form method="post" action="/premium/{{ job.id }}/greeting/confirm" style="margin-top:10px;">
+    <div class="field">
+      <label>发送内容（可编辑；建议 ≤120 字）</label>
+      <textarea name="text" maxlength="200">{{ draft.text }}</textarea>
+    </div>
+    <div class="flex" style="margin-bottom:8px;">
+      {% for name, passed in draft.checks.items() %}
+      <span class="tag {% if passed %}ok{% else %}bad{% endif %}">{{ check_labels.get(name, name) }} {{ "✓" if passed else "✗" }}</span>
+      {% endfor %}
+    </div>
+    {% if draft.issues %}
+    <div class="quote">质检建议（只提示、不自动改写）：{{ draft.issues|join("、") }}</div>
+    {% else %}
+    <div class="quote">九项检查全部通过。确认后发送将固定使用该版本。</div>
+    {% endif %}
+    <div class="flex">
+      <button class="btn" type="submit">保存并确认</button>
+    </div>
+  </form>
+  <form method="post" action="/premium/{{ job.id }}/greeting" style="margin-top:8px;">
+    <button class="btn ghost" type="submit">重新生成原稿</button>
+  </form>
+  {% else %}
+  <div class="empty">先生成招呼语原稿；系统会逐项质检并给出建议，人工确认后才可用于发送。</div>
+  {% endif %}
+</div>
+
+<div class="card pad0" style="margin-bottom:18px;">
+  <div style="padding:16px 18px 10px;"><h2 style="margin:0;">匹配解释</h2><div class="muted">每条要求三段式：JD 原文 / 命中事实 / 判断理由；未命中给出怎么补。</div></div>
+  <table>
+    <thead><tr><th>维度</th><th>结论</th><th>JD 原文</th><th>命中事实</th><th>理由 / 怎么补</th></tr></thead>
+    <tbody>
+      {% for item in explanations %}
+      <tr>
+        <td>{{ item.dimension|dimension_label }}</td>
+        <td><span class="tag {% if item.verdict == 'hit' %}ok{% elif item.verdict == 'partial' %}warn{% else %}bad{% endif %}">{{ item.verdict|verdict_label }}</span></td>
+        <td class="muted">{{ item.jd_text or "-" }}</td>
+        <td class="muted">{{ item.fact_text or "无" }}</td>
+        <td>{{ item.reason }}{% if item.how_to_fill %}<div class="muted">怎么补：{{ item.how_to_fill }}</div>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not explanations %}<div class="empty">暂无解释数据，先生成评分。</div>{% endif %}
+</div>
+
+<div class="card pad0">
+  <div style="padding:16px 18px 10px;"><h2 style="margin:0;">简历版本</h2><div class="muted">版本不可覆盖，可预览；导出产物与版本绑定。</div></div>
+  <table>
+    <thead><tr><th>版本</th><th>模板</th><th>来源</th><th>PDF</th><th>创建时间</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for version in versions %}
+      <tr>
+        <td class="muted">{{ version.id[:10] }}</td>
+        <td>{{ version.template_id }}</td>
+        <td>{% if version.source == 'human' %}<span class="tag warn">人工修改</span>{% else %}<span class="tag">AI 生成</span>{% endif %}</td>
+        <td class="muted">{{ version.pdf_path or "-" }}</td>
+        <td class="muted">{{ version.created_at|datetime_label }}</td>
+        <td><a class="btn sm ghost" href="/preview/{{ version.id }}" target="_blank">预览</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not versions %}<div class="empty">还没有简历版本，先生成定制简历。</div>{% endif %}
+</div>
+{% endblock %}

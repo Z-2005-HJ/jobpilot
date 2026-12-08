@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block crumb %}<strong>投递队列</strong> · 精投与海投共用同一执行引擎{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>投递队列</h1>
+    <div class="sub">四态：待发送 / 发送中 / 已发送 / 失败。发送前必须经四道闸门与人工确认。</div>
+  </div>
+  <div class="flex"><a class="btn ghost" href="/volume">回到海投</a></div>
+</div>
+
+<div class="card" style="margin-bottom:14px;">
+  <form method="post" action="/queue/approve" class="flex">
+    <button class="btn" type="submit">批量确认（ready → approved）</button>
+    <span class="muted">确认后仍受风控锁、休息日、时间窗口与每日额度四道闸门约束。</span>
+  </form>
+</div>
+
+<div class="card pad0">
+  <table>
+    <thead><tr><th>岗位</th><th>公司</th><th>分数</th><th>状态</th><th>原因</th></tr></thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ item.title }}</td>
+        <td>{{ item.company }}</td>
+        <td>{{ item.score or "-" }}</td>
+        <td><span class="tag {% if item.state == 'sent' %}ok{% elif item.state == 'failed' %}bad{% elif item.state == 'sending' %}warn{% endif %}">{{ item.state|state_label }}</span></td>
+        <td class="muted">{{ item.reason or "-" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not items %}<div class="empty">队列为空：先把岗位推进到 ready / approved。</div>{% endif %}
+</div>
+{% endblock %}

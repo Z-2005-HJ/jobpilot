@@ -1,0 +1,31 @@
+{
+  "name": "林晓",
+  "phone": "13800001111",
+  "email": "linxiao@example.com",
+  "city": "上海",
+  "target_role": "Python 后端工程师",
+  "summary": "3 年后端经验，擅长支付系统与数据平台。",
+  "job_id": "job-012",
+  "template_id": "classic-single",
+  "sections": [
+    {
+      "title": "项目经历",
+      "bullets": [
+        {
+          "text": "主导支付结算系统重构，日均处理 200 万订单，支付成功率提升 18%",
+          "fact_ids": [
+            "fact-12-1"
+          ],
+          "source_refs": []
+        },
+        {
+          "text": "搭建实时数据看板，覆盖 30 个指标，报表耗时从 10 分钟降至 40 秒",
+          "fact_ids": [
+            "fact-12-2"
+          ],
+          "source_refs": []
+        }
+      ]
+    }
+  ]
+}

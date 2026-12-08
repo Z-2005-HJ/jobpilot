@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block crumb %}<strong>事实台账</strong> · 所有对外产物的唯一事实来源{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>事实台账</h1>
+    <div class="sub">只追加不修改；未确认条目禁止被简历、招呼语与面试答案引用。</div>
+  </div>
+  <div class="flex">
+    <a class="btn ghost" href="/profile?tab=import">导入简历</a>
+    <a class="btn" href="/profile?tab=facts">建档视图</a>
+  </div>
+</div>
+
+<div class="grid c3" style="margin-bottom:16px;">
+  <div class="card"><h2>事实总数</h2><div class="kpi">{{ facts|length }}</div></div>
+  <div class="card"><h2>已确认</h2><div class="kpi ok">{{ confirmed_count }}</div><div class="muted">可被引用</div></div>
+  <div class="card"><h2>待确认</h2><div class="kpi">{{ facts|length - confirmed_count }}</div><div class="muted">{% if needs_manual %}其中 {{ needs_manual }} 条来自视觉解析，建议人工核对{% endif %}</div></div>
+</div>
+
+<div class="card pad0">
+  <table>
+    <thead><tr><th>模块</th><th>动作 / 对象</th><th>规模 / 周期</th><th>结果 / 量化</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for fact in facts %}
+      <tr>
+        <td><span class="tag">{{ fact.module }}</span></td>
+        <td><strong>{{ fact.action }}{{ fact.object }}</strong></td>
+        <td class="muted">{{ fact.scale or "-" }}{% if fact.period %} · {{ fact.period }}{% endif %}</td>
+        <td>{{ fact.result or "-" }}{% if fact.metric %} <span class="tag ok">{{ fact.metric }}</span>{% endif %}</td>
+        <td>{% if fact.confirmed %}<span class="tag ok">已确认</span>{% else %}<span class="tag warn">待确认</span>{% endif %}</td>
+        <td>
+          {% if not fact.confirmed %}
+          <form class="inline" method="post" action="/facts/{{ fact.id }}/confirm"><button class="btn sm" type="submit">确认</button></form>
+          {% else %}<span class="muted">已可引用</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not facts %}<div class="empty">台账为空，先导入简历或手工补录。</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block crumb %}<strong>岗位库</strong> · 精投与海投共用同一岗位池{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>岗位库</h1>
+    <div class="sub">精投与海投共用；按「公司 + 岗位名 + 地点」去重，状态迁移全部写入事件流水。</div>
+  </div>
+  <div class="flex">
+    <a class="btn ghost" href="/premium">上传 JD（精投）</a>
+    <a class="btn" href="/volume">批量采集（海投）</a>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:14px;">
+  <form method="get" action="/jobs" class="flex">
+    <div class="field" style="margin:0;min-width:200px;">
+      <select name="track" onchange="this.form.submit()">
+        <option value="" {% if not track %}selected{% endif %}>全部链路</option>
+        <option value="premium" {% if track == 'premium' %}selected{% endif %}>精投</option>
+        <option value="volume" {% if track == 'volume' %}selected{% endif %}>海投</option>
+      </select>
+    </div>
+    <div class="field" style="margin:0;min-width:200px;">
+      <select name="status" onchange="this.form.submit()">
+        <option value="">全部状态</option>
+        {% for value, label in [('pending','待处理'),('ready','待确认'),('approved','已确认'),('sent','已投递'),('replied','已回复'),('interviewing','面试中'),('offer','Offer'),('rejected','已拒'),('filtered','已淘汰')] %}
+        <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn ghost" type="submit">筛选</button>
+    <span class="muted">共 {{ jobs|length }} 个岗位</span>
+  </form>
+</div>
+
+<div class="card pad0">
+  <table>
+    <thead><tr><th>公司 · 岗位</th><th>城市</th><th>薪资</th><th>链路</th><th>分数</th><th>状态</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for job in jobs %}
+      <tr>
+        <td><strong>{{ job.company }}</strong> · {{ job.title }}</td>
+        <td>{{ job.city or "-" }}</td>
+        <td>{{ job.salary or "-" }}</td>
+        <td><span class="tag {% if job.track == 'premium' %}purple{% endif %}">{{ job.track|track_label }}</span></td>
+        <td>
+          {% if job.score is not none %}
+          <div class="flex"><b>{{ job.score }}</b><div class="bar" style="width:70px;"><i style="width:{{ job.score }}%;"></i></div></div>
+          {% else %}<span class="muted">未评分</span>{% endif %}
+        </td>
+        <td><span class="tag {% if job.status in ('offer','interviewing','replied') %}ok{% elif job.status in ('rejected','error') %}bad{% endif %}">{{ job.status|status_label }}</span></td>
+        <td>
+          {% if job.track == 'premium' %}
+          <a class="btn sm ghost" href="/premium/{{ job.id }}">精投详情</a>
+          {% else %}
+          <a class="btn sm ghost" href="/volume">去队列</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not jobs %}<div class="empty">没有匹配的岗位。精投请上传 JD，海投请先批量采集。</div>{% endif %}
+</div>
+{% endblock %}
